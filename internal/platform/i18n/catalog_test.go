@@ -53,3 +53,30 @@ func TestCatalogCoversEveryLiteralCall(t *testing.T) {
 		t.Errorf("missing catalog entry %q used in %s", key, file)
 	}
 }
+
+// TestCatalogParity enforces full parity between the shipped English and
+// Indonesian catalogs. TLocale falls back to English per key, so without this
+// guard a missing Indonesian entry would silently ship English copy.
+func TestCatalogParity(t *testing.T) {
+	for key, value := range english {
+		if value == "" {
+			t.Errorf("English catalog has empty value for key %q", key)
+		}
+		translated, ok := indonesian[key]
+		if !ok {
+			t.Errorf("Indonesian catalog is missing key %q", key)
+			continue
+		}
+		if translated == "" {
+			t.Errorf("Indonesian catalog has empty value for key %q", key)
+		}
+	}
+	for key, value := range indonesian {
+		if value == "" {
+			t.Errorf("Indonesian catalog has empty value for key %q", key)
+		}
+		if _, ok := english[key]; !ok {
+			t.Errorf("Indonesian catalog has key %q that English does not", key)
+		}
+	}
+}

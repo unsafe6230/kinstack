@@ -58,6 +58,7 @@ func (s *Service) RequestPasswordReset(ctx context.Context, address string) erro
 		return nil
 	}
 
+	locale := i18n.FromContext(ctx)
 	link := s.baseURL + "/login/reset/" + raw
 	html, err := s.email.Render("password-reset.html", map[string]string{
 		"Link":      link,
@@ -69,8 +70,8 @@ func (s *Service) RequestPasswordReset(ctx context.Context, address string) erro
 	return s.email.Send(ctx, email.Message{
 		To:             result.Email,
 		From:           s.emailFrom,
-		Subject:        i18n.T("auth.reset_subject"),
-		TextBody:       i18n.T("auth.reset_body", link),
+		Subject:        i18n.TLocale(locale, "auth.reset_subject"),
+		TextBody:       i18n.TLocale(locale, "auth.reset_body", link),
 		HTMLBody:       html,
 		IdempotencyKey: "password-reset:" + result.PublicID + ":" + hash,
 	})

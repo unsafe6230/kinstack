@@ -5,6 +5,7 @@ import (
 	platformactor "kinstack/internal/platform/actor"
 	"kinstack/internal/platform/audit"
 	"kinstack/internal/platform/authz"
+	"kinstack/internal/platform/i18n"
 	"kinstack/internal/platform/inertia"
 	platformsession "kinstack/internal/platform/session"
 
@@ -23,6 +24,7 @@ func registerContextMiddleware(d GlobalMiddlewareDependency) {
 	inertiaHandler := inertia.Middleware(d.Inertia)
 	d.App.Use(inertiaHandler)
 	d.App.Use(func(c fiber.Ctx) error {
+		c.SetContext(i18n.WithLocale(c.Context(), requestLocale(c)))
 		d.Inertia.ShareWith(c, "app_name", d.Config.App.Name)
 		d.Inertia.ShareWith(c, "csrf_token", csrf.TokenFromContext(c))
 		d.Inertia.ShareWith(c, "media_enabled", d.Config.RustFS.Enabled)
@@ -67,6 +69,17 @@ func registerContextMiddleware(d GlobalMiddlewareDependency) {
 		}
 		return c.Next()
 	})
+}
+
+// requestLocale resolves the response and outbound-email language. An explicit
+// locale cookie wins over the browser's Accept-Language hints; unsupported tags
+// fall back to English inside i18n.Resolve.
+func requestLocale(c fiber.Ctx) i18n.Locale {
+	locale := i18n.Resolve(c.Get(fiber.HeaderAcceptLanguage))
+	if saved := c.Cookies("locale"); saved != "" {
+		locale = i18n.Resolve(saved)
+	}
+	return locale
 }
 
 // effectivePermissions resolves the actor's permission codes for the frontend.

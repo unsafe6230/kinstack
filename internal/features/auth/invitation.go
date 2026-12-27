@@ -47,6 +47,7 @@ func (s *Service) SendInvitation(ctx context.Context, address string) error {
 		return nil
 	}
 
+	locale := i18n.FromContext(ctx)
 	link := s.baseURL + "/login/reset/" + raw
 	html, err := s.email.Render("invite.html", map[string]string{
 		"Link":      link,
@@ -58,8 +59,8 @@ func (s *Service) SendInvitation(ctx context.Context, address string) error {
 	return s.email.Send(ctx, email.Message{
 		To:             result.Email,
 		From:           s.emailFrom,
-		Subject:        i18n.T("auth.invitation_subject"),
-		TextBody:       i18n.T("auth.invitation_body", link),
+		Subject:        i18n.TLocale(locale, "auth.invitation_subject"),
+		TextBody:       i18n.TLocale(locale, "auth.invitation_body", link),
 		HTMLBody:       html,
 		IdempotencyKey: "invite:" + result.PublicID + ":" + hash,
 	})
