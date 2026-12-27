@@ -4,6 +4,7 @@ import type { DropdownMenuItem } from "@nuxt/ui/runtime/types/index.d.ts";
 import AppMobileList from "@/components/AppMobileList.vue";
 import AppTableCard from "@/components/AppTableCard.vue";
 import AppCellStack from "@/components/cells/AppCellStack.vue";
+import { usePageVisit } from "@/composables/usePageVisit";
 import { icons } from "@/lib/icons";
 import type { TableView } from "@/lib/table-view";
 
@@ -15,12 +16,14 @@ defineProps<{
   menuItems: (role: Role) => DropdownMenuItem[];
   emptyActions: { label: string; icon: string; onClick: () => void }[];
 }>();
+
+const { pending } = usePageVisit();
 </script>
 
 <template>
   <div class="space-y-3">
     <AppTableCard :view="view" class="hidden md:block">
-      <UTable :data="roles" :columns="view.columns" class="w-full">
+      <UTable :loading="pending" :data="roles" :columns="view.columns" class="w-full">
         <template #empty>
           <UEmpty
             :icon="icons.access"
