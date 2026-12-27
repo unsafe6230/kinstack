@@ -87,6 +87,8 @@ func matchesQuery(entry Entry, query Query) bool {
 }
 
 func cloneEntry(entry Entry) Entry {
+	entry.BeforeState = cloneState(entry.BeforeState)
+	entry.AfterState = cloneState(entry.AfterState)
 	if len(entry.Metadata) == 0 {
 		entry.Metadata = map[string]string{}
 		return entry
@@ -97,4 +99,40 @@ func cloneEntry(entry Entry) Entry {
 	}
 	entry.Metadata = metadata
 	return entry
+}
+
+func cloneState(state map[string]any) map[string]any {
+	if len(state) == 0 {
+		return nil
+	}
+	copied := make(map[string]any, len(state))
+	for key, value := range state {
+		copied[key] = cloneStateValue(value)
+	}
+	return copied
+}
+
+func cloneStateValue(value any) any {
+	switch typed := value.(type) {
+	case map[string]any:
+		return cloneState(typed)
+	case []any:
+		if typed == nil {
+			return nil
+		}
+		copied := make([]any, len(typed))
+		for index, item := range typed {
+			copied[index] = cloneStateValue(item)
+		}
+		return copied
+	case []string:
+		if typed == nil {
+			return nil
+		}
+		copied := make([]string, len(typed))
+		copy(copied, typed)
+		return copied
+	default:
+		return value
+	}
 }

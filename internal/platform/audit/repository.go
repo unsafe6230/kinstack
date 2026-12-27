@@ -15,16 +15,19 @@ type Repository interface {
 }
 
 type AuditRecord struct {
-	ID         int64
-	OccurredAt time.Time
-	RequestID  string
-	ActorKey   string
-	Action     Action
-	Resource   string
-	Method     string
-	Status     int
-	Outcome    Outcome
-	Metadata   map[string]string
+	ID          int64
+	OccurredAt  time.Time
+	RequestID   string
+	ActorKey    string
+	Action      Action
+	Resource    string
+	Method      string
+	Status      int
+	Outcome     Outcome
+	Reason      string
+	BeforeState map[string]any
+	AfterState  map[string]any
+	Metadata    map[string]string
 }
 
 type RepositoryQuery struct {

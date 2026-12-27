@@ -3,16 +3,19 @@ package audit
 import "kinstack/internal/pkg/pagination"
 
 type EntryDTO struct {
-	ID         int64             `json:"id"`
-	OccurredAt string            `json:"occurred_at"`
-	RequestID  string            `json:"request_id"`
-	ActorKey   string            `json:"actor_key"`
-	Action     string            `json:"action"`
-	Resource   string            `json:"resource"`
-	Method     string            `json:"method"`
-	Status     int               `json:"status"`
-	Outcome    string            `json:"outcome"`
-	Metadata   map[string]string `json:"metadata,omitempty"`
+	ID          int64             `json:"id"`
+	OccurredAt  string            `json:"occurred_at"`
+	RequestID   string            `json:"request_id"`
+	ActorKey    string            `json:"actor_key"`
+	Action      string            `json:"action"`
+	Resource    string            `json:"resource"`
+	Method      string            `json:"method"`
+	Status      int               `json:"status"`
+	Outcome     string            `json:"outcome"`
+	Reason      string            `json:"reason,omitempty"`
+	BeforeState map[string]any    `json:"before_state,omitempty"`
+	AfterState  map[string]any    `json:"after_state,omitempty"`
+	Metadata    map[string]string `json:"metadata,omitempty"`
 }
 
 // Filters is the filter set echoed back to the page. Date bounds are echoed as

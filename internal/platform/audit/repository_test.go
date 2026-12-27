@@ -188,15 +188,30 @@ func TestSQLRecorderContract(t *testing.T) {
 	defer repository.Close()
 	recorder := New(repository)
 	if err := recorder.Record(ctx, Event{
+		OccurredAt:  time.Now().UTC(),
+		RequestID:   requestID,
+		ActorKey:    "A3b4C5d6E7f8G9h0I1j2K",
+		Action:      "http.mutate",
+		Resource:    "/access/roles/:code",
+		Method:      http.MethodPatch,
+		Status:      http.StatusOK,
+		Outcome:     "success",
+		Reason:      "contract reason",
+		BeforeState: map[string]any{"code": "old", "nested": map[string]any{"active": false}},
+		AfterState:  map[string]any{"code": "new", "nested": map[string]any{"active": true}},
+		Metadata:    map[string]string{"source": "contract"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := recorder.Record(ctx, Event{
 		OccurredAt: time.Now().UTC(),
-		RequestID:  requestID,
+		RequestID:  requestID + "-empty",
 		ActorKey:   "A3b4C5d6E7f8G9h0I1j2K",
 		Action:     "http.mutate",
 		Resource:   "/access/roles/:code",
 		Method:     http.MethodPatch,
 		Status:     http.StatusOK,
 		Outcome:    "success",
-		Metadata:   map[string]string{"source": "contract"},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -207,17 +222,30 @@ func TestSQLRecorderContract(t *testing.T) {
 	if err != nil || len(items) == 0 {
 		t.Fatalf("SQL audit events=%#v err=%v", items, err)
 	}
-	found := false
+	found, foundEmpty := false, false
 	for _, item := range items {
-		if item.RequestID == requestID {
+		switch item.RequestID {
+		case requestID:
 			found = true
-			if item.Metadata["source"] != "contract" || item.Resource != "/access/roles/:code" {
+			if item.Metadata["source"] != "contract" || item.Resource != "/access/roles/:code" ||
+				item.Reason != "contract reason" ||
+				item.BeforeState["code"] != "old" || item.AfterState["code"] != "new" ||
+				item.BeforeState["nested"].(map[string]any)["active"] != false ||
+				item.AfterState["nested"].(map[string]any)["active"] != true {
 				t.Fatalf("unexpected SQL audit event=%#v", item)
+			}
+		case requestID + "-empty":
+			foundEmpty = true
+			if item.Reason != "" || item.BeforeState != nil || item.AfterState != nil {
+				t.Fatalf("unexpected empty SQL audit event=%#v", item)
 			}
 		}
 	}
-	if !found {
-		t.Fatalf("SQL audit request %q not found in %#v", requestID, items)
+	if !found || !foundEmpty {
+		t.Fatalf(
+			"SQL audit requests %q/%q-empty not found in %#v",
+			requestID, requestID, items,
+		)
 	}
 }
 

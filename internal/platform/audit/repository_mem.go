@@ -27,9 +27,9 @@ func (r *MemoryRepository) Insert(ctx context.Context, record AuditRecord) (Audi
 	defer r.mu.Unlock()
 	record.ID = r.nextID
 	r.nextID++
-	record.Metadata = cloneMetadata(record.Metadata)
+	record = cloneRecord(record)
 	r.events = append(r.events, record)
-	return recordWithClonedMetadata(record), nil
+	return cloneRecord(record), nil
 }
 
 func (r *MemoryRepository) List(ctx context.Context, query RepositoryQuery) ([]AuditRecord, error) {
@@ -49,7 +49,7 @@ func (r *MemoryRepository) List(ctx context.Context, query RepositoryQuery) ([]A
 		if query.Action != "" && record.Action != query.Action {
 			continue
 		}
-		records = append(records, recordWithClonedMetadata(record))
+		records = append(records, cloneRecord(record))
 	}
 	sort.SliceStable(records, func(i, j int) bool {
 		if records[i].OccurredAt.Equal(records[j].OccurredAt) {
@@ -82,7 +82,9 @@ func (r *MemoryRepository) DeleteBefore(ctx context.Context, cutoff time.Time) (
 	return removed, nil
 }
 
-func recordWithClonedMetadata(record AuditRecord) AuditRecord {
+func cloneRecord(record AuditRecord) AuditRecord {
+	record.BeforeState = cloneState(record.BeforeState)
+	record.AfterState = cloneState(record.AfterState)
 	record.Metadata = cloneMetadata(record.Metadata)
 	return record
 }

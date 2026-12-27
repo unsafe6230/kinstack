@@ -38,7 +38,7 @@ func (q *Queries) DeleteAuditBatchBefore(ctx context.Context, arg DeleteAuditBat
 const insertAuditEvent = `-- name: InsertAuditEvent :one
 INSERT INTO audit_events (
     occurred_at, request_id, actor_key, action, resource, method,
-    status, outcome, metadata
+    status, outcome, reason, before_state, after_state, metadata
 ) VALUES (
     $1,
     $2,
@@ -48,21 +48,27 @@ INSERT INTO audit_events (
     $6,
     $7,
     $8,
-    $9::jsonb
+    $9::text,
+    NULLIF($10::text, '')::jsonb,
+    NULLIF($11::text, '')::jsonb,
+    $12::jsonb
 )
 RETURNING id
 `
 
 type InsertAuditEventParams struct {
-	OccurredAt time.Time
-	RequestID  string
-	ActorKey   string
-	Action     string
-	Resource   string
-	Method     string
-	Status     int32
-	Outcome    string
-	Metadata   json.RawMessage
+	OccurredAt  time.Time
+	RequestID   string
+	ActorKey    string
+	Action      string
+	Resource    string
+	Method      string
+	Status      int32
+	Outcome     string
+	Reason      string
+	BeforeState string
+	AfterState  string
+	Metadata    json.RawMessage
 }
 
 func (q *Queries) InsertAuditEvent(ctx context.Context, arg InsertAuditEventParams) (int64, error) {
@@ -75,6 +81,9 @@ func (q *Queries) InsertAuditEvent(ctx context.Context, arg InsertAuditEventPara
 		arg.Method,
 		arg.Status,
 		arg.Outcome,
+		arg.Reason,
+		arg.BeforeState,
+		arg.AfterState,
 		arg.Metadata,
 	)
 	var id int64
@@ -85,7 +94,10 @@ func (q *Queries) InsertAuditEvent(ctx context.Context, arg InsertAuditEventPara
 const listAuditEvents = `-- name: ListAuditEvents :many
 SELECT
     id, occurred_at, request_id, actor_key, action, resource,
-    method, status, outcome, metadata::text AS metadata
+    method, status, outcome, reason,
+    COALESCE(before_state::text, '')::text AS before_state,
+    COALESCE(after_state::text, '')::text AS after_state,
+    metadata::text AS metadata
 FROM audit_events
 WHERE (
     $1::text IS NULL
@@ -106,16 +118,19 @@ type ListAuditEventsParams struct {
 }
 
 type ListAuditEventsRow struct {
-	ID         int64
-	OccurredAt time.Time
-	RequestID  string
-	ActorKey   string
-	Action     string
-	Resource   string
-	Method     string
-	Status     int32
-	Outcome    string
-	Metadata   string
+	ID          int64
+	OccurredAt  time.Time
+	RequestID   string
+	ActorKey    string
+	Action      string
+	Resource    string
+	Method      string
+	Status      int32
+	Outcome     string
+	Reason      string
+	BeforeState string
+	AfterState  string
+	Metadata    string
 }
 
 func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams) ([]ListAuditEventsRow, error) {
@@ -137,6 +152,9 @@ func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams
 			&i.Method,
 			&i.Status,
 			&i.Outcome,
+			&i.Reason,
+			&i.BeforeState,
+			&i.AfterState,
 			&i.Metadata,
 		); err != nil {
 			return nil, err

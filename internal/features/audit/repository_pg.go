@@ -75,17 +75,28 @@ func (r *SQLRepository) List(ctx context.Context, query Query) (Page, error) {
 		if err != nil {
 			return Page{}, fmt.Errorf("decode audit metadata: %w", err)
 		}
+		beforeState, err := decodeState(row.BeforeState)
+		if err != nil {
+			return Page{}, fmt.Errorf("decode audit before_state: %w", err)
+		}
+		afterState, err := decodeState(row.AfterState)
+		if err != nil {
+			return Page{}, fmt.Errorf("decode audit after_state: %w", err)
+		}
 		entries = append(entries, Entry{
-			ID:         row.ID,
-			OccurredAt: row.OccurredAt,
-			RequestID:  row.RequestID,
-			ActorKey:   row.ActorKey,
-			Action:     row.Action,
-			Resource:   row.Resource,
-			Method:     row.Method,
-			Status:     int(row.Status),
-			Outcome:    row.Outcome,
-			Metadata:   metadata,
+			ID:          row.ID,
+			OccurredAt:  row.OccurredAt,
+			RequestID:   row.RequestID,
+			ActorKey:    row.ActorKey,
+			Action:      row.Action,
+			Resource:    row.Resource,
+			Method:      row.Method,
+			Status:      int(row.Status),
+			Outcome:     row.Outcome,
+			Reason:      row.Reason,
+			BeforeState: beforeState,
+			AfterState:  afterState,
+			Metadata:    metadata,
 		})
 	}
 	return Page{Entries: entries, Total: int(total)}, nil
@@ -130,6 +141,20 @@ func optionalTime(value *time.Time) sql.NullTime {
 		return sql.NullTime{}
 	}
 	return sql.NullTime{Time: *value, Valid: true}
+}
+
+func decodeState(value string) (map[string]any, error) {
+	if value == "" {
+		return nil, nil
+	}
+	state := make(map[string]any)
+	if err := json.Unmarshal([]byte(value), &state); err != nil {
+		return nil, err
+	}
+	if len(state) == 0 {
+		return nil, nil
+	}
+	return state, nil
 }
 
 func decodeMetadata(value string) (map[string]string, error) {

@@ -9,6 +9,9 @@ SELECT
     method,
     status,
     outcome,
+    reason,
+    COALESCE(before_state::text, '')::text AS before_state,
+    COALESCE(after_state::text, '')::text AS after_state,
     metadata::text AS metadata
 FROM audit_events
 WHERE (sqlc.narg('actor_key')::text IS NULL OR actor_key = sqlc.narg('actor_key')::text)

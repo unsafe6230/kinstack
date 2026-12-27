@@ -62,6 +62,9 @@ SELECT
     method,
     status,
     outcome,
+    reason,
+    COALESCE(before_state::text, '')::text AS before_state,
+    COALESCE(after_state::text, '')::text AS after_state,
     metadata::text AS metadata
 FROM audit_events
 WHERE ($1::text IS NULL OR actor_key = $1::text)
@@ -92,16 +95,19 @@ type ListAuditEventsParams struct {
 }
 
 type ListAuditEventsRow struct {
-	ID         int64
-	OccurredAt time.Time
-	RequestID  string
-	ActorKey   string
-	Action     string
-	Resource   string
-	Method     string
-	Status     int32
-	Outcome    string
-	Metadata   string
+	ID          int64
+	OccurredAt  time.Time
+	RequestID   string
+	ActorKey    string
+	Action      string
+	Resource    string
+	Method      string
+	Status      int32
+	Outcome     string
+	Reason      string
+	BeforeState string
+	AfterState  string
+	Metadata    string
 }
 
 func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams) ([]ListAuditEventsRow, error) {
@@ -132,6 +138,9 @@ func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams
 			&i.Method,
 			&i.Status,
 			&i.Outcome,
+			&i.Reason,
+			&i.BeforeState,
+			&i.AfterState,
 			&i.Metadata,
 		); err != nil {
 			return nil, err

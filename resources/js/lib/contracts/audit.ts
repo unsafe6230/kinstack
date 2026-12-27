@@ -12,6 +12,9 @@ export const auditEntrySchema = z.looseObject({
   method: z.string(),
   status: z.number().int(),
   outcome: z.string(),
+  reason: z.string().optional(),
+  before_state: z.record(z.string(), z.unknown()).optional(),
+  after_state: z.record(z.string(), z.unknown()).optional(),
   metadata: z.record(z.string(), z.string()).optional(),
 });
 export type AuditEntry = z.infer<typeof auditEntrySchema>;

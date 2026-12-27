@@ -34,15 +34,18 @@ func (a *Audit) Record(ctx context.Context, event Event) error {
 		return err
 	}
 	_, err := a.repository.Insert(ctx, AuditRecord{
-		OccurredAt: event.OccurredAt,
-		RequestID:  event.RequestID,
-		ActorKey:   event.ActorKey,
-		Action:     event.Action,
-		Resource:   event.Resource,
-		Method:     event.Method,
-		Status:     event.Status,
-		Outcome:    event.Outcome,
-		Metadata:   cloneMetadata(event.Metadata),
+		OccurredAt:  event.OccurredAt,
+		RequestID:   event.RequestID,
+		ActorKey:    event.ActorKey,
+		Action:      event.Action,
+		Resource:    event.Resource,
+		Method:      event.Method,
+		Status:      event.Status,
+		Outcome:     event.Outcome,
+		Reason:      event.Reason,
+		BeforeState: cloneState(event.BeforeState),
+		AfterState:  cloneState(event.AfterState),
+		Metadata:    cloneMetadata(event.Metadata),
 	})
 	return err
 }
@@ -90,7 +93,7 @@ func validateEvent(event Event) error {
 		return ErrInvalidEvent
 	}
 	if len(event.Action) > 100 || len(event.Resource) > 500 || len(event.Method) > 16 ||
-		len(event.RequestID) > 200 || len(event.ActorKey) > 200 {
+		len(event.RequestID) > 200 || len(event.ActorKey) > 200 || len(event.Reason) > 2000 {
 		return ErrInvalidEvent
 	}
 	for key, value := range event.Metadata {
@@ -107,6 +110,7 @@ func normalizeEvent(event Event) Event {
 	event.Method = strings.ToUpper(strings.TrimSpace(event.Method))
 	event.RequestID = strings.TrimSpace(event.RequestID)
 	event.ActorKey = strings.TrimSpace(event.ActorKey)
+	event.Reason = strings.TrimSpace(event.Reason)
 	if event.OccurredAt.IsZero() {
 		event.OccurredAt = clock.System()
 	} else {
@@ -127,16 +131,55 @@ func validateLimit(limit int) error {
 
 func eventFromRecord(record AuditRecord) Event {
 	return Event{
-		ID:         record.ID,
-		OccurredAt: record.OccurredAt,
-		RequestID:  record.RequestID,
-		ActorKey:   record.ActorKey,
-		Action:     record.Action,
-		Resource:   record.Resource,
-		Method:     record.Method,
-		Status:     record.Status,
-		Outcome:    record.Outcome,
-		Metadata:   cloneMetadata(record.Metadata),
+		ID:          record.ID,
+		OccurredAt:  record.OccurredAt,
+		RequestID:   record.RequestID,
+		ActorKey:    record.ActorKey,
+		Action:      record.Action,
+		Resource:    record.Resource,
+		Method:      record.Method,
+		Status:      record.Status,
+		Outcome:     record.Outcome,
+		Reason:      record.Reason,
+		BeforeState: cloneState(record.BeforeState),
+		AfterState:  cloneState(record.AfterState),
+		Metadata:    cloneMetadata(record.Metadata),
+	}
+}
+
+func cloneState(state map[string]any) map[string]any {
+	if len(state) == 0 {
+		return nil
+	}
+	copied := make(map[string]any, len(state))
+	for key, value := range state {
+		copied[key] = cloneValue(value)
+	}
+	return copied
+}
+
+func cloneValue(value any) any {
+	switch typed := value.(type) {
+	case map[string]any:
+		return cloneState(typed)
+	case []any:
+		if typed == nil {
+			return nil
+		}
+		copied := make([]any, len(typed))
+		for index, item := range typed {
+			copied[index] = cloneValue(item)
+		}
+		return copied
+	case []string:
+		if typed == nil {
+			return nil
+		}
+		copied := make([]string, len(typed))
+		copy(copied, typed)
+		return copied
+	default:
+		return value
 	}
 }
 

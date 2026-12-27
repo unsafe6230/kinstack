@@ -1,7 +1,7 @@
 -- name: InsertAuditEvent :one
 INSERT INTO audit_events (
     occurred_at, request_id, actor_key, action, resource, method,
-    status, outcome, metadata
+    status, outcome, reason, before_state, after_state, metadata
 ) VALUES (
     sqlc.arg('occurred_at'),
     sqlc.arg('request_id'),
@@ -11,6 +11,9 @@ INSERT INTO audit_events (
     sqlc.arg('method'),
     sqlc.arg('status'),
     sqlc.arg('outcome'),
+    sqlc.arg('reason')::text,
+    NULLIF(sqlc.arg('before_state')::text, '')::jsonb,
+    NULLIF(sqlc.arg('after_state')::text, '')::jsonb,
     sqlc.arg('metadata')::jsonb
 )
 RETURNING id;
@@ -27,7 +30,10 @@ WHERE id IN (
 -- name: ListAuditEvents :many
 SELECT
     id, occurred_at, request_id, actor_key, action, resource,
-    method, status, outcome, metadata::text AS metadata
+    method, status, outcome, reason,
+    COALESCE(before_state::text, '')::text AS before_state,
+    COALESCE(after_state::text, '')::text AS after_state,
+    metadata::text AS metadata
 FROM audit_events
 WHERE (
     sqlc.narg('actor_key')::text IS NULL

@@ -15,16 +15,19 @@ const (
 )
 
 type Event struct {
-	ID         int64             `json:"id"`
-	OccurredAt time.Time         `json:"occurred_at"`
-	RequestID  string            `json:"request_id"`
-	ActorKey   string            `json:"actor_key"`
-	Action     Action            `json:"action"`
-	Resource   string            `json:"resource"`
-	Method     string            `json:"method"`
-	Status     int               `json:"status"`
-	Outcome    Outcome           `json:"outcome"`
-	Metadata   map[string]string `json:"metadata,omitempty"`
+	ID          int64             `json:"id"`
+	OccurredAt  time.Time         `json:"occurred_at"`
+	RequestID   string            `json:"request_id"`
+	ActorKey    string            `json:"actor_key"`
+	Action      Action            `json:"action"`
+	Resource    string            `json:"resource"`
+	Method      string            `json:"method"`
+	Status      int               `json:"status"`
+	Outcome     Outcome           `json:"outcome"`
+	Reason      string            `json:"reason,omitempty"`
+	BeforeState map[string]any    `json:"before_state,omitempty"`
+	AfterState  map[string]any    `json:"after_state,omitempty"`
+	Metadata    map[string]string `json:"metadata,omitempty"`
 }
 
 type ListQuery struct {

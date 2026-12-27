@@ -267,3 +267,11 @@ CREATE TABLE user_identities (
 );
 
 CREATE INDEX user_identities_user_idx ON user_identities (user_id);
+
+-- 202611140011_audit_state_context.sql
+-- An audit trail that records what changed without why or the state around the
+-- change cannot reconstruct a disputed decision. Reason explains the intent;
+-- before_state and after_state capture the snapshots needed to replay it.
+ALTER TABLE audit_events ADD COLUMN reason TEXT NOT NULL DEFAULT '';
+ALTER TABLE audit_events ADD COLUMN before_state JSONB;
+ALTER TABLE audit_events ADD COLUMN after_state JSONB;
