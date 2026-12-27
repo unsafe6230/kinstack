@@ -3,9 +3,11 @@ import { Head, useForm } from "@inertiajs/vue3";
 import type { AuthFormField, FormSubmitEvent } from "@nuxt/ui";
 import { computed } from "vue";
 
+import AppFormErrorSummary from "@/components/AppFormErrorSummary.vue";
 import AuthLayout from "@/layouts/AuthLayout.vue";
 import BaseLayout from "@/layouts/BaseLayout.vue";
 import { resetPasswordPageSchema } from "@/lib/contracts/pages";
+import { attachLabels, normaliseErrors, withoutGeneralErrors } from "@/lib/form-errors";
 import { icons } from "@/lib/icons";
 import { usePageSchema } from "@/lib/page-props";
 
@@ -17,9 +19,20 @@ const props = usePageSchema(resetPasswordPageSchema);
 
 const form = useForm({ new_password: "", confirm_password: "" });
 
-const fields = computed<AuthFormField[]>(() => [
+type Field = AuthFormField & { "data-field"?: string };
+
+const fieldErrors = computed(() =>
+  attachLabels(normaliseErrors(withoutGeneralErrors(form.errors)), {
+    new_password: "New password",
+    confirm_password: "Confirm new password",
+  }),
+);
+
+const fields = computed<Field[]>(() => [
   {
     name: "new_password",
+    id: "field-new_password",
+    "data-field": "new_password",
     type: "password",
     label: "New password",
     placeholder: "At least 8 characters",
@@ -30,6 +43,8 @@ const fields = computed<AuthFormField[]>(() => [
   },
   {
     name: "confirm_password",
+    id: "field-confirm_password",
+    "data-field": "confirm_password",
     type: "password",
     label: "Confirm new password",
     placeholder: "Confirm new password",
@@ -61,6 +76,7 @@ function submit(payload: FormSubmitEvent<Record<string, unknown>>) {
     </template>
 
     <template v-else>
+      <AppFormErrorSummary :errors="fieldErrors" />
       <UAuthForm
         :fields="fields"
         :submit="{

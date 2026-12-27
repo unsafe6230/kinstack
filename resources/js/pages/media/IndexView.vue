@@ -3,6 +3,7 @@ import { Head, router, useForm } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
+import AppFormErrorSummary from "@/components/AppFormErrorSummary.vue";
 import AppNotificationBell from "@/components/AppNotificationBell.vue";
 import AppPagination from "@/components/AppPagination.vue";
 import AppCellTime from "@/components/cells/AppCellTime.vue";
@@ -11,6 +12,7 @@ import BaseLayout from "@/layouts/BaseLayout.vue";
 import { type Asset, mediaPageSchema } from "@/lib/contracts/media";
 import { subjectModel, useConfirmation } from "@/lib/dialog";
 import { fieldMessage } from "@/lib/errors";
+import { attachLabels, normaliseErrors, withoutGeneralErrors } from "@/lib/form-errors";
 import { icons } from "@/lib/icons";
 import { usePageProps, usePageSchema } from "@/lib/page-props";
 import { PERMISSIONS, usePermissions } from "@/lib/permissions";
@@ -35,6 +37,10 @@ const form = useForm<{ file: File | null }>({ file: null });
 const fileInput = ref<HTMLInputElement | null>(null);
 const dragging = ref(false);
 const clientError = ref("");
+const uploadErrors = computed(() => {
+  const bag = withoutGeneralErrors({ ...form.errors, file: clientError.value || form.errors.file });
+  return attachLabels(normaliseErrors(bag), { file: "Upload file" });
+});
 
 const deletion = useConfirmation<Asset>({ label: "delete asset", idOf: (asset) => asset.public_id });
 const deleteTarget = subjectModel(deletion);
@@ -160,11 +166,17 @@ function isImage(contentType: string) {
 
     <template #body>
       <div class="space-y-6">
+        <AppFormErrorSummary v-if="canManage" :errors="uploadErrors" />
         <UFormField v-if="canManage" label="Upload file" :error="clientError || fieldMessage(form.errors.file)">
           <div
+            role="button"
+            tabindex="0"
+            data-field="file"
             class="border-default bg-elevated/20 hover:border-primary/50 w-full rounded-lg border border-dashed p-6 text-center transition-colors"
             :class="dragging ? 'border-primary bg-primary/5' : ''"
             @click="pickFile"
+            @keydown.enter.prevent="pickFile"
+            @keydown.space.prevent="pickFile"
             @dragover.prevent="dragging = true"
             @dragleave.prevent="dragging = false"
             @drop.prevent="onDrop">

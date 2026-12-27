@@ -4,6 +4,7 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
+import AppFormErrorSummary from "@/components/AppFormErrorSummary.vue";
 import AppPagination from "@/components/AppPagination.vue";
 import AppCellTime from "@/components/cells/AppCellTime.vue";
 import AppLayout from "@/layouts/AppLayout.vue";
@@ -12,6 +13,7 @@ import SettingsLayout from "@/layouts/SettingsLayout.vue";
 import { type APIToken, apiTokensPageSchema } from "@/lib/contracts/apitoken";
 import { dialogHooks, formView, openModel, subjectModel, useConfirmation, useDialog } from "@/lib/dialog";
 import { fieldMessage } from "@/lib/errors";
+import { attachLabels, normaliseErrors, withoutGeneralErrors } from "@/lib/form-errors";
 import { icons } from "@/lib/icons";
 import { usePageProps, usePageSchema } from "@/lib/page-props";
 import { permissionLabel } from "@/lib/permissions";
@@ -35,6 +37,13 @@ const create = useDialog<null, CreateTokenValues>({
 });
 const showCreate = openModel(create);
 const createForm = formView(create);
+const createErrors = computed(() =>
+  attachLabels(normaliseErrors(withoutGeneralErrors(createForm.errors)), {
+    name: "Name",
+    expires_in_days: "Expiry",
+    scopes: "Permissions",
+  }),
+);
 
 // A copy confirmation is a timeout, not a workflow stage.
 const copied = ref(false);
@@ -184,13 +193,18 @@ async function copyToken() {
     :ui="{ content: 'sm:max-w-md' }">
     <template #body>
       <form class="space-y-4" @submit.prevent="submitCreate">
+        <AppFormErrorSummary :errors="createErrors" />
         <UFormField label="Name" :error="fieldMessage(createForm.errors.name)">
-          <UInput v-model="createForm.name" class="w-full" placeholder="e.g. CI pipeline" />
+          <UInput v-model="createForm.name" data-field="name" class="w-full" placeholder="e.g. CI pipeline" />
         </UFormField>
         <UFormField label="Expiry" :error="fieldMessage(createForm.errors.expires_in_days)">
-          <USelect v-model="createForm.expires_in_days" :items="expiryOptions" class="w-full" />
+          <USelect
+            v-model="createForm.expires_in_days"
+            data-field="expires_in_days"
+            :items="expiryOptions"
+            class="w-full" />
         </UFormField>
-        <UFormField label="Permissions" :error="fieldMessage(createForm.errors.scopes)">
+        <UFormField label="Permissions" data-field="scopes" :error="fieldMessage(createForm.errors.scopes)">
           <div class="space-y-2">
             <UCheckbox
               v-for="permission in permissions"

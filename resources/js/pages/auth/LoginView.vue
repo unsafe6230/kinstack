@@ -3,11 +3,13 @@ import { Head, useForm } from "@inertiajs/vue3";
 import type { AuthFormField, FormSubmitEvent } from "@nuxt/ui";
 import { computed, ref } from "vue";
 
+import AppFormErrorSummary from "@/components/AppFormErrorSummary.vue";
 import AuthLayout from "@/layouts/AuthLayout.vue";
 import BaseLayout from "@/layouts/BaseLayout.vue";
 import { loginPageSchema } from "@/lib/contracts/pages";
 import { passkeyCredentialSchema, passkeyOptionsSchema } from "@/lib/contracts/passkeys";
 import { useAction } from "@/lib/dialog";
+import { attachLabels, normaliseErrors, withoutGeneralErrors } from "@/lib/form-errors";
 import { requestJson } from "@/lib/http";
 import { icons } from "@/lib/icons";
 import { usePageSchema } from "@/lib/page-props";
@@ -33,14 +35,22 @@ const passkeyError = ref("");
 
 const form = useForm({ username: "", password: "" });
 
+type Field = AuthFormField & { "data-field"?: string };
+
+const fieldErrors = computed(() =>
+  attachLabels(normaliseErrors(withoutGeneralErrors(form.errors)), { username: "Username", password: "Password" }),
+);
+
 const credentialsError = computed(() => {
   const errors = form.errors as Record<string, string | undefined>;
   return errors.auth ?? "";
 });
 
-const fields = computed<AuthFormField[]>(() => [
+const fields = computed<Field[]>(() => [
   {
     name: "username",
+    id: "field-username",
+    "data-field": "username",
     type: "text",
     label: "Username",
     placeholder: "Enter username",
@@ -52,6 +62,8 @@ const fields = computed<AuthFormField[]>(() => [
   },
   {
     name: "password",
+    id: "field-password",
+    "data-field": "password",
     type: "password",
     label: "Password",
     placeholder: "••••••••",
@@ -113,6 +125,7 @@ async function submitPasskey() {
     <UAlert v-if="notice" color="success" variant="subtle" :icon="icons.markRead" :title="notice" />
     <UAlert v-if="oauth_error" color="error" variant="subtle" :icon="icons.error" :title="oauth_error" />
     <UAlert v-if="credentialsError" color="error" variant="subtle" :icon="icons.error" :title="credentialsError" />
+    <AppFormErrorSummary :errors="fieldErrors" />
 
     <UAuthForm
       :fields="fields"

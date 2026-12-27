@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { computed } from "vue";
+
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
+import AppFormErrorSummary from "@/components/AppFormErrorSummary.vue";
 import { fieldMessage } from "@/lib/errors";
+import { attachLabels, normaliseErrors, withoutGeneralErrors } from "@/lib/form-errors";
 
 import type { CreateUserForm, InviteUserForm, PasswordForm, User } from "../columns";
 
@@ -9,7 +13,7 @@ const showInvite = defineModel<boolean>("showInvite", { required: true });
 const passwordTarget = defineModel<User | null>("passwordTarget", { required: true });
 const pendingToggle = defineModel<User | null>("pendingToggle", { required: true });
 
-defineProps<{
+const props = defineProps<{
   roleOptions: { label: string; value: string }[];
   createForm: CreateUserForm;
   inviteForm: InviteUserForm;
@@ -20,6 +24,24 @@ defineProps<{
   confirmResetPassword: () => void;
   confirmToggleActive: () => void;
 }>();
+
+const fieldLabels = {
+  username: "Username",
+  email: "Email",
+  display_name: "Display name",
+  password: "Password",
+  role: "Role",
+};
+
+const createErrors = computed(() =>
+  attachLabels(normaliseErrors(withoutGeneralErrors(props.createForm.errors)), fieldLabels),
+);
+const inviteErrors = computed(() =>
+  attachLabels(normaliseErrors(withoutGeneralErrors(props.inviteForm.errors)), fieldLabels),
+);
+const passwordErrors = computed(() =>
+  attachLabels(normaliseErrors(withoutGeneralErrors(props.passwordForm.errors)), fieldLabels),
+);
 </script>
 
 <template>
@@ -30,23 +52,33 @@ defineProps<{
     :ui="{ content: 'sm:max-w-md' }">
     <template #body>
       <form class="space-y-4" @submit.prevent="submitCreate">
+        <AppFormErrorSummary :errors="createErrors" />
         <UFormField label="Username" :error="fieldMessage(createForm.errors.username)">
-          <UInput v-model="createForm.username" class="w-full" placeholder="e.g. alex" />
+          <UInput v-model="createForm.username" data-field="username" class="w-full" placeholder="e.g. alex" />
         </UFormField>
         <UFormField
           label="Email"
           hint="Optional, used for password recovery"
           :error="fieldMessage(createForm.errors.email)">
-          <UInput v-model="createForm.email" type="email" class="w-full" placeholder="e.g. alex@example.com" />
+          <UInput
+            v-model="createForm.email"
+            data-field="email"
+            type="email"
+            class="w-full"
+            placeholder="e.g. alex@example.com" />
         </UFormField>
         <UFormField label="Display name" :error="fieldMessage(createForm.errors.display_name)">
-          <UInput v-model="createForm.display_name" class="w-full" placeholder="e.g. Alex Johnson" />
+          <UInput
+            v-model="createForm.display_name"
+            data-field="display_name"
+            class="w-full"
+            placeholder="e.g. Alex Johnson" />
         </UFormField>
         <UFormField label="Password" hint="At least 8 characters" :error="fieldMessage(createForm.errors.password)">
-          <UInput v-model="createForm.password" type="password" class="w-full" />
+          <UInput v-model="createForm.password" data-field="password" type="password" class="w-full" />
         </UFormField>
         <UFormField label="Role" :error="fieldMessage(createForm.errors.role)">
-          <USelect v-model="createForm.role" :items="roleOptions" class="w-full" />
+          <USelect v-model="createForm.role" data-field="role" :items="roleOptions" class="w-full" />
         </UFormField>
         <div class="flex justify-end">
           <UButton type="submit" color="primary" label="Save" :loading="createForm.processing" />
@@ -62,20 +94,30 @@ defineProps<{
     :ui="{ content: 'sm:max-w-md' }">
     <template #body>
       <form class="space-y-4" @submit.prevent="submitInvite">
+        <AppFormErrorSummary :errors="inviteErrors" />
         <UFormField label="Email" hint="Invitation recipient" :error="fieldMessage(inviteForm.errors.email)">
-          <UInput v-model="inviteForm.email" type="email" class="w-full" placeholder="e.g. alex@example.com" />
+          <UInput
+            v-model="inviteForm.email"
+            data-field="email"
+            type="email"
+            class="w-full"
+            placeholder="e.g. alex@example.com" />
         </UFormField>
         <UFormField
           label="Username"
           hint="Optional, defaults to the email if empty"
           :error="fieldMessage(inviteForm.errors.username)">
-          <UInput v-model="inviteForm.username" class="w-full" placeholder="e.g. alex" />
+          <UInput v-model="inviteForm.username" data-field="username" class="w-full" placeholder="e.g. alex" />
         </UFormField>
         <UFormField label="Display name" :error="fieldMessage(inviteForm.errors.display_name)">
-          <UInput v-model="inviteForm.display_name" class="w-full" placeholder="e.g. Alex Johnson" />
+          <UInput
+            v-model="inviteForm.display_name"
+            data-field="display_name"
+            class="w-full"
+            placeholder="e.g. Alex Johnson" />
         </UFormField>
         <UFormField label="Role" :error="fieldMessage(inviteForm.errors.role)">
-          <USelect v-model="inviteForm.role" :items="roleOptions" class="w-full" />
+          <USelect v-model="inviteForm.role" data-field="role" :items="roleOptions" class="w-full" />
         </UFormField>
         <div class="flex justify-end">
           <UButton type="submit" color="primary" label="Send invitation" :loading="inviteForm.processing" />
@@ -95,8 +137,14 @@ defineProps<{
       }
     ">
     <template #body>
+      <AppFormErrorSummary :errors="passwordErrors" class="mb-4" />
       <UFormField label="New password" hint="At least 8 characters" :error="fieldMessage(passwordForm.errors.password)">
-        <UInput v-model="passwordForm.password" type="password" placeholder="••••••••" class="w-full" />
+        <UInput
+          v-model="passwordForm.password"
+          data-field="password"
+          type="password"
+          placeholder="••••••••"
+          class="w-full" />
       </UFormField>
     </template>
 

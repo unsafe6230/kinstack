@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+import AppFormErrorSummary from "@/components/AppFormErrorSummary.vue";
 import { avatarUrl } from "@/lib/avatar";
+import { attachLabels, normaliseErrors } from "@/lib/form-errors";
 import { formatDateTime } from "@/lib/formatters";
 import { icons } from "@/lib/icons";
 
@@ -22,6 +24,13 @@ const roleLabel = computed(() => {
   return code.charAt(0).toUpperCase() + code.slice(1);
 });
 const roleColor = "neutral" as const;
+const summaryErrors = computed(() => {
+  const message = props.fieldError("display_name", props.profileForm.errors);
+  if (!message) {
+    return [];
+  }
+  return attachLabels(normaliseErrors({ display_name: message }), { display_name: "Display name" });
+});
 const avatarSrc = computed(() => avatarUrl(props.profile, 128));
 const lastLogin = computed(() =>
   props.profile.last_login_at ? formatDateTime(props.profile.last_login_at) : "No sign-in yet",
@@ -52,6 +61,7 @@ const lastLogin = computed(() =>
       <USeparator class="my-4" />
 
       <form class="space-y-4" @submit.prevent="submitProfile">
+        <AppFormErrorSummary :errors="summaryErrors" />
         <UFormField label="Username" description="Username cannot be changed.">
           <UInput :model-value="profile.username" disabled class="w-full" />
         </UFormField>
@@ -59,7 +69,7 @@ const lastLogin = computed(() =>
           label="Display name"
           hint="3-120 characters"
           :error="fieldError('display_name', profileForm.errors)">
-          <UInput v-model="profileForm.display_name" class="w-full" />
+          <UInput v-model="profileForm.display_name" data-field="display_name" class="w-full" />
         </UFormField>
         <div class="flex justify-end">
           <UButton

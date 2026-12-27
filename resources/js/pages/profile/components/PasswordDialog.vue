@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { computed } from "vue";
+
+import AppFormErrorSummary from "@/components/AppFormErrorSummary.vue";
+import { attachLabels, normaliseErrors, withoutGeneralErrors } from "@/lib/form-errors";
 import { icons } from "@/lib/icons";
 
 import type { PasswordForm, Profile } from "../types";
@@ -12,6 +16,14 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ submit: [] }>();
+
+const summaryErrors = computed(() =>
+  attachLabels(normaliseErrors(withoutGeneralErrors(props.passwordForm.errors)), {
+    current_password: "Current password",
+    new_password: "New password",
+    confirm_password: "Confirm new password",
+  }),
+);
 </script>
 
 <template>
@@ -26,12 +38,14 @@ const emit = defineEmits<{ submit: [] }>();
     :ui="{ content: 'sm:max-w-md' }">
     <template #body>
       <form id="change-password" class="space-y-4" @submit.prevent="emit('submit')">
+        <AppFormErrorSummary :errors="summaryErrors" />
         <UFormField
           v-if="!props.profile.invited"
           label="Current password"
           :error="props.fieldError('current_password', props.passwordForm.errors)">
           <UInput
             v-model="props.passwordForm.current_password"
+            data-field="current_password"
             type="password"
             placeholder="••••••••"
             autocomplete="current-password"
@@ -43,6 +57,7 @@ const emit = defineEmits<{ submit: [] }>();
           :error="props.fieldError('new_password', props.passwordForm.errors)">
           <UInput
             v-model="props.passwordForm.new_password"
+            data-field="new_password"
             type="password"
             placeholder="••••••••"
             autocomplete="new-password"
@@ -53,6 +68,7 @@ const emit = defineEmits<{ submit: [] }>();
           :error="props.fieldError('confirm_password', props.passwordForm.errors)">
           <UInput
             v-model="props.passwordForm.confirm_password"
+            data-field="confirm_password"
             type="password"
             placeholder="••••••••"
             autocomplete="new-password"

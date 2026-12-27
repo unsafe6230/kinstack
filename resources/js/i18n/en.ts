@@ -100,6 +100,7 @@ export const messages = {
       copyright: "© {year} KinStack. Internal access.",
     },
   },
+  components: { appFormErrorSummary: { title: "Fix {count} field error | Fix {count} field errors" } },
 } as const;
 
 export const defaultLocale: Locale = "en";

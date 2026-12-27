@@ -3,9 +3,11 @@ import { Head, useForm } from "@inertiajs/vue3";
 import type { AuthFormField, FormSubmitEvent } from "@nuxt/ui";
 import { computed } from "vue";
 
+import AppFormErrorSummary from "@/components/AppFormErrorSummary.vue";
 import AuthLayout from "@/layouts/AuthLayout.vue";
 import BaseLayout from "@/layouts/BaseLayout.vue";
 import { forgotPasswordPageSchema } from "@/lib/contracts/pages";
+import { attachLabels, normaliseErrors, withoutGeneralErrors } from "@/lib/form-errors";
 import { icons } from "@/lib/icons";
 import { usePageSchema } from "@/lib/page-props";
 
@@ -20,9 +22,17 @@ defineOptions({
 
 const form = useForm({ email: "" });
 
-const fields = computed<AuthFormField[]>(() => [
+type Field = AuthFormField & { "data-field"?: string };
+
+const fieldErrors = computed(() =>
+  attachLabels(normaliseErrors(withoutGeneralErrors(form.errors)), { email: "Email" }),
+);
+
+const fields = computed<Field[]>(() => [
   {
     name: "email",
+    id: "field-email",
+    "data-field": "email",
     type: "email",
     label: "Email",
     placeholder: "name@example.com",
@@ -44,6 +54,7 @@ function submit(payload: FormSubmitEvent<Record<string, unknown>>) {
   <Head title="Forgot password" />
   <div class="space-y-4">
     <UAlert v-if="notice" color="success" variant="subtle" :icon="icons.markRead" :title="notice" />
+    <AppFormErrorSummary :errors="fieldErrors" />
 
     <UAuthForm
       :fields="fields"
