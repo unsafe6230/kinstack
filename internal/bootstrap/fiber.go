@@ -35,7 +35,7 @@ func newFiberApp(d FiberAppDependency) *fiber.App {
 		ReadTimeout:  d.Config.App.HTTPReadTimeout,
 		WriteTimeout: d.Config.App.HTTPWriteTimeout,
 		IdleTimeout:  d.Config.App.HTTPIdleTimeout,
-		Views:        d.Inertia.Engine,
+		Views:        inertia.Views{Inner: d.Inertia.Engine},
 		ErrorHandler: d.Inertia.ErrorHandler(func(c fiber.Ctx, err error) error {
 			problem := httperror.Describe(err)
 			if problem.Status >= fiber.StatusInternalServerError {
