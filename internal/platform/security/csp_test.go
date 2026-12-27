@@ -94,3 +94,32 @@ func TestOrigin(t *testing.T) {
 		}
 	}
 }
+
+func TestCSPUpgradesInsecureRequestsAndKeepsInlineStyles(t *testing.T) {
+	app := fiber.New()
+	app.Use(CSP(CSPConfig{Enabled: true, UpgradeInsecureRequests: true}))
+	app.Get("/", func(c fiber.Ctx) error { return c.SendString("ok") })
+
+	resp, err := app.Test(httptest.NewRequest("GET", "/", nil))
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	header := resp.Header.Get("Content-Security-Policy")
+	if !strings.Contains(header, "upgrade-insecure-requests") {
+		t.Fatalf("CSP %q missing upgrade-insecure-requests", header)
+	}
+	if !strings.Contains(header, "style-src 'self' 'unsafe-inline'") {
+		t.Fatalf("CSP %q must keep inline styles for Tailwind/vendor", header)
+	}
+}
+
+func TestUpgradeInsecureRequestsIsOptedInto(t *testing.T) {
+	off := policy("n", CSPConfig{})
+	if strings.Contains(off, "upgrade-insecure-requests") {
+		t.Fatalf("policy without the flag must not upgrade: %s", off)
+	}
+	on := policy("n", CSPConfig{UpgradeInsecureRequests: true})
+	if !strings.Contains(on, "upgrade-insecure-requests") {
+		t.Fatalf("policy with the flag must upgrade: %s", on)
+	}
+}

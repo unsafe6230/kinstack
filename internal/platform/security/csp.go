@@ -22,6 +22,10 @@ type CSPConfig struct {
 	ScriptSources  []string
 	ConnectSources []string
 	ImageSources   []string
+	// UpgradeInsecureRequests is off in development: the asset server is plain
+	// http on another port, and the directive would rewrite its URLs to https,
+	// which nothing is listening for.
+	UpgradeInsecureRequests bool
 }
 
 // CSP returns middleware that generates a nonce, stores it in Fiber locals, and
@@ -74,6 +78,8 @@ func policy(nonce string, cfg CSPConfig) string {
 		"frame-ancestors 'self'",
 		"form-action 'self'",
 		"script-src " + strings.Join(script, " "),
+		// style-src keeps 'unsafe-inline': Tailwind and vendor components emit
+		// inline styles that cannot carry a nonce. Scripts remain nonce-gated.
 		"style-src 'self' 'unsafe-inline'",
 		"img-src " + strings.Join(image, " "),
 		"font-src 'self' data:",
@@ -83,6 +89,9 @@ func policy(nonce string, cfg CSPConfig) string {
 	}
 	if uri := strings.TrimSpace(cfg.ReportURI); uri != "" {
 		directives = append(directives, "report-uri "+uri)
+	}
+	if cfg.UpgradeInsecureRequests {
+		directives = append(directives, "upgrade-insecure-requests")
 	}
 	return strings.Join(directives, "; ")
 }

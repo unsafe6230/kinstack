@@ -14,6 +14,7 @@ import (
 	"kinstack/internal/platform/clock"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/extractors"
 	fibersession "github.com/gofiber/fiber/v3/middleware/session"
 	"github.com/gofiber/storage/valkey"
 )
@@ -34,7 +35,18 @@ type StoreDependency struct {
 	Storage      fiber.Storage
 	IdleTimeout  time.Duration
 	CookieSecure bool
+	AppEnv       string
 	Log          *log.Logger
+}
+
+// cookieName picks the session cookie name. A __Host- cookie must be Secure,
+// Path=/ and domain-less, which a plain-http development server cannot satisfy:
+// the browser would drop it, so development keeps the unprefixed name.
+func cookieName(secure bool, appEnv string) string {
+	if secure || !strings.EqualFold(strings.TrimSpace(appEnv), "development") {
+		return "__Host-session_id"
+	}
+	return "session_id"
 }
 
 func NewValkeyStorage(cfg config.ValkeyConfig) fiber.Storage {
@@ -57,13 +69,15 @@ func NewStore(d StoreDependency) *fibersession.Store {
 	if storage == nil {
 		storage = NewValkeyStorage(d.Config)
 	}
+	name := cookieName(d.CookieSecure, d.AppEnv)
 	store := fibersession.NewStore(fibersession.Config{
 		Storage:        storage,
 		IdleTimeout:    d.IdleTimeout,
+		Extractor:      extractors.FromCookie(name),
 		CookiePath:     "/",
 		CookieHTTPOnly: true,
 		CookieSameSite: "Lax",
-		CookieSecure:   d.CookieSecure,
+		CookieSecure:   d.CookieSecure || strings.HasPrefix(name, "__Host-"),
 	})
 	d.Log.Infow("Session configured with Valkey storage")
 	return store
@@ -77,12 +91,14 @@ func NewMemoryStoreWithCookieSecurity(
 	idleTimeout time.Duration,
 	cookieSecure bool,
 ) *fibersession.Store {
+	name := cookieName(cookieSecure, "development")
 	return fibersession.NewStore(fibersession.Config{
 		IdleTimeout:    idleTimeout,
+		Extractor:      extractors.FromCookie(name),
 		CookiePath:     "/",
 		CookieHTTPOnly: true,
 		CookieSameSite: "Lax",
-		CookieSecure:   cookieSecure,
+		CookieSecure:   cookieSecure || strings.HasPrefix(name, "__Host-"),
 	})
 }
 

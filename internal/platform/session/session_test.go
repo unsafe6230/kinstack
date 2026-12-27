@@ -1,15 +1,19 @@
 package session
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
+	"kinstack/config"
+	applog "kinstack/internal/pkg/log"
 	platformactor "kinstack/internal/platform/actor"
 
 	"github.com/gofiber/fiber/v3"
 	fibersession "github.com/gofiber/fiber/v3/middleware/session"
+	"github.com/gofiber/storage/memory/v2"
 )
 
 func TestRequireKnownActorHTTPBoundary(t *testing.T) {
@@ -148,5 +152,115 @@ func TestPendingTwoFactorActorRejectsCorruptChallenge(t *testing.T) {
 	response, err := app.Test(httptest.NewRequest(http.MethodGet, "/probe", nil))
 	if err != nil || response.StatusCode != http.StatusNoContent {
 		t.Fatalf("corruption probe: status=%d err=%v", response.StatusCode, err)
+	}
+}
+
+func TestCookieName(t *testing.T) {
+	cases := []struct {
+		secure bool
+		appEnv string
+		want   string
+	}{
+		{secure: false, appEnv: "development", want: "session_id"},
+		{secure: true, appEnv: "development", want: "__Host-session_id"},
+		{secure: false, appEnv: "test", want: "__Host-session_id"},
+		{secure: false, appEnv: "staging", want: "__Host-session_id"},
+		{secure: true, appEnv: "production", want: "__Host-session_id"},
+		{secure: false, appEnv: " DEVELOPMENT ", want: "session_id"},
+		{secure: false, appEnv: "", want: "__Host-session_id"},
+	}
+	for _, tc := range cases {
+		if got := cookieName(tc.secure, tc.appEnv); got != tc.want {
+			t.Errorf("cookieName(%t, %q)=%q, want %q", tc.secure, tc.appEnv, got, tc.want)
+		}
+	}
+}
+
+func TestSessionCookieAttributesByEnvironment(t *testing.T) {
+	valkeyCfg := config.ValkeyConfig{Host: "localhost", Port: 6379}
+	cases := []struct {
+		name       string
+		store      func() *fibersession.Store
+		wantName   string
+		wantSecure bool
+	}{
+		{
+			name:       "memory-development",
+			store:      func() *fibersession.Store { return NewMemoryStore(time.Minute) },
+			wantName:   "session_id",
+			wantSecure: false,
+		},
+		{
+			name: "memory-secure",
+			store: func() *fibersession.Store {
+				return NewMemoryStoreWithCookieSecurity(time.Minute, true)
+			},
+			wantName:   "__Host-session_id",
+			wantSecure: true,
+		},
+		{
+			name: "store-development",
+			store: func() *fibersession.Store {
+				return NewStore(StoreDependency{
+					Config:       valkeyCfg,
+					Storage:      memory.New(),
+					IdleTimeout:  time.Minute,
+					CookieSecure: false,
+					AppEnv:       "development",
+					Log:          applog.NewWriterLogger(io.Discard),
+				})
+			},
+			wantName:   "session_id",
+			wantSecure: false,
+		},
+		{
+			name: "store-production",
+			store: func() *fibersession.Store {
+				return NewStore(StoreDependency{
+					Config:       valkeyCfg,
+					Storage:      memory.New(),
+					IdleTimeout:  time.Minute,
+					CookieSecure: false,
+					AppEnv:       "production",
+					Log:          applog.NewWriterLogger(io.Discard),
+				})
+			},
+			wantName:   "__Host-session_id",
+			wantSecure: true,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			app := fiber.New()
+			app.Use(NewMiddleware(tc.store(), time.Minute))
+			app.Get("/", func(c fiber.Ctx) error {
+				if err := SetFlash(c, "probe", "1"); err != nil {
+					return err
+				}
+				return c.SendStatus(http.StatusNoContent)
+			})
+
+			resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/", nil))
+			if err != nil {
+				t.Fatalf("request: %v", err)
+			}
+			defer func() { _ = resp.Body.Close() }()
+
+			var sessionCookie *http.Cookie
+			for _, cookie := range resp.Cookies() {
+				if cookie.Name == tc.wantName {
+					sessionCookie = cookie
+				}
+			}
+			if sessionCookie == nil {
+				t.Fatalf("missing cookie %q; got %v", tc.wantName, resp.Cookies())
+			}
+			if sessionCookie.Secure != tc.wantSecure {
+				t.Fatalf("cookie Secure=%t, want %t", sessionCookie.Secure, tc.wantSecure)
+			}
+			if sessionCookie.Path != "/" {
+				t.Fatalf("cookie Path=%q, want /", sessionCookie.Path)
+			}
+		})
 	}
 }
