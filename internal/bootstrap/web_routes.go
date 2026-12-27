@@ -188,7 +188,8 @@ var routePolicy = authz.RoutePolicy{
 	"POST /access/users/:publicID/permissions":        authz.PermissionAccessManage,
 	"POST /access/users/:publicID/permissions/delete": authz.PermissionAccessManage,
 
-	"GET /audit": authz.PermissionAuditView,
+	"GET /audit":        authz.PermissionAuditView,
+	"GET /audit/export": authz.PermissionAuditView,
 
 	"GET /notifications":                 authz.Authenticated,
 	"GET /notifications/feed":            authz.Authenticated,

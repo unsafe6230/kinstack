@@ -45,6 +45,7 @@ func NewHandler(d HandlerDependency) *Handler {
 
 func (h *Handler) Mount(router fiber.Router) {
 	router.Get("/audit", h.index)
+	router.Get("/audit/export", h.export)
 }
 
 func (h *Handler) index(c fiber.Ctx) error {
@@ -90,4 +91,25 @@ func (h *Handler) defaultPerPage(c fiber.Ctx) int {
 		return pagination.DefaultPerPage
 	}
 	return pagination.ResolvePageSize(c.Context(), h.pageSize, session.PublicID)
+}
+
+func (h *Handler) export(c fiber.Ctx) error {
+	data, filename, err := h.service.Export(c.Context(), FilterRequest{
+		ActorKey: c.Query("actor_key"),
+		Action:   c.Query("action"),
+		Outcome:  c.Query("outcome"),
+		Search:   c.Query("search"),
+		From:     c.Query("from"),
+		To:       c.Query("to"),
+	})
+	if err != nil {
+		if errors.Is(err, ErrInvalidInput) {
+			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{"error": err.Error()})
+		}
+		log.ForRequest(h.logger, c.RequestID()).Errorw("export audit events", "error", err)
+		return fiber.ErrInternalServerError
+	}
+	c.Set(fiber.HeaderContentType, "text/csv; charset=utf-8")
+	c.Set(fiber.HeaderContentDisposition, `attachment; filename="`+filename+`"`)
+	return c.Send(data)
 }
