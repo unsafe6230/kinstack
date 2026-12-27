@@ -7,7 +7,13 @@ import AppCellTime from "@/components/cells/AppCellTime.vue";
 import type { CellBadgeColor } from "@/components/cells/types";
 import type { AuditEntry as Entry } from "@/lib/contracts/audit";
 
+import AuditEntryActionCell from "./components/AuditEntryActionCell.vue";
+
 export type { Entry };
+
+export interface AuditColumnsContext {
+  onView: (entry: Entry) => void;
+}
 
 const ACTION_LABELS: Record<string, string> = {
   "http.read": "Page view",
@@ -40,7 +46,7 @@ export function outcomeColor(outcome: string): CellBadgeColor {
   return outcome === "failure" ? "error" : "success";
 }
 
-export function createAuditColumns(): TableColumn<Entry>[] {
+export function createAuditColumns(ctx: AuditColumnsContext): TableColumn<Entry>[] {
   return [
     {
       accessorKey: "occurred_at",
@@ -88,6 +94,12 @@ export function createAuditColumns(): TableColumn<Entry>[] {
       header: "Outcome",
       cell: ({ row }) =>
         h(AppCellBadge, { color: outcomeColor(row.original.outcome), label: outcomeLabel(row.original.outcome) }),
+    },
+    {
+      id: "actions",
+      header: "Actions",
+      meta: { class: { th: "text-right" } },
+      cell: ({ row }) => h(AuditEntryActionCell, { entry: row.original, onView: ctx.onView }),
     },
   ];
 }
