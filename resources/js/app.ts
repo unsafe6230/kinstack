@@ -10,6 +10,7 @@ import { createApp, h } from "vue";
 import "../css/global.css";
 import { i18n } from "./i18n";
 import { sharedPagePropsSchema } from "./lib/contracts/page-props";
+import { syncFormatContextFromProps } from "./lib/format-context";
 import { captureException, installGlitchTip } from "./lib/glitchtip";
 import { viewTransitionEnabled } from "./lib/motion";
 import { announce, focusMainContent, pageAnnouncement, shouldManageRouteFocus } from "./lib/navigation-focus";
@@ -27,6 +28,7 @@ createInertiaApp({
 
   setup({ el, App, props, plugin }) {
     const pageProps = sharedPagePropsSchema.parse(props.initialPage.props);
+    syncFormatContextFromProps(pageProps);
     if (pageProps.csrf_token) {
       csrfToken = pageProps.csrf_token;
     }
@@ -53,8 +55,11 @@ createInertiaApp({
 
 router.on("navigate", (event) => {
   const parsed = sharedPagePropsSchema.safeParse(event.detail.page.props);
-  if (parsed.success && parsed.data.csrf_token) {
-    csrfToken = parsed.data.csrf_token;
+  if (parsed.success) {
+    syncFormatContextFromProps(parsed.data);
+    if (parsed.data.csrf_token) {
+      csrfToken = parsed.data.csrf_token;
+    }
   }
   // A visit swaps the page in place, so the browser neither moves focus nor
   // announces the new page on its own.

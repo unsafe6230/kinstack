@@ -26,6 +26,7 @@ func registerContextMiddleware(d GlobalMiddlewareDependency) {
 	d.App.Use(func(c fiber.Ctx) error {
 		c.SetContext(i18n.WithLocale(c.Context(), requestLocale(c)))
 		d.Inertia.ShareWith(c, "app_name", d.Config.App.Name)
+		d.Inertia.ShareWith(c, "timezone", d.Config.App.Timezone)
 		d.Inertia.ShareWith(c, "csrf_token", csrf.TokenFromContext(c))
 		d.Inertia.ShareWith(c, "media_enabled", d.Config.RustFS.Enabled)
 		d.Inertia.ShareWith(c, "auth_methods", fiber.Map{

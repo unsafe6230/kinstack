@@ -16,6 +16,7 @@ type AppConfig struct {
 	Name               string
 	Env                string
 	URL                string
+	Timezone           string
 	Port               int
 	SessionIdleTimeout time.Duration
 	// SessionAbsoluteTimeout bounds the total lifetime of a session regardless
@@ -54,6 +55,7 @@ func (c *AppConfig) Load() {
 	c.Name = env("APP_NAME", "KinStack")
 	c.Env = strings.ToLower(strings.TrimSpace(env("APP_ENV", "development")))
 	c.URL = env("APP_URL", "http://localhost:3000")
+	c.Timezone = strings.TrimSpace(env("APP_TIMEZONE", "UTC"))
 	c.AccessKey = strings.TrimSpace(os.Getenv("ACCESS_KEY"))
 	c.SecretKey = os.Getenv("SECRET_KEY")
 	c.TrustedProxies = envList("TRUSTED_PROXIES")
@@ -61,6 +63,9 @@ func (c *AppConfig) Load() {
 
 func (c AppConfig) Validate() error {
 	if err := c.validateIdentity(); err != nil {
+		return err
+	}
+	if err := c.validateTimezone(); err != nil {
 		return err
 	}
 	if err := c.validateLimits(); err != nil {
@@ -89,6 +94,18 @@ func (c AppConfig) validateIdentity() error {
 	}
 	if c.Port < 1 || c.Port > 65535 {
 		return fmt.Errorf("APP_PORT must be between 1 and 65535")
+	}
+	return nil
+}
+
+// validateTimezone rejects an empty or unknown IANA zone at startup so every
+// formatter receives a valid zone.
+func (c AppConfig) validateTimezone() error {
+	if c.Timezone == "" {
+		return fmt.Errorf("APP_TIMEZONE is required")
+	}
+	if _, err := time.LoadLocation(c.Timezone); err != nil {
+		return fmt.Errorf("APP_TIMEZONE must be a valid IANA timezone: %w", err)
 	}
 	return nil
 }

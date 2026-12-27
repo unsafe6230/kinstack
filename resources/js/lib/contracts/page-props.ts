@@ -44,6 +44,7 @@ const umamiSchema = z.looseObject({
 
 export const sharedPagePropsSchema = z.looseObject({
   app_name: z.string().optional(),
+  timezone: z.string().optional(),
   csrf_token: z.string().optional(),
   media_enabled: z.boolean().optional(),
   auth_methods: authMethodsSchema.optional(),
