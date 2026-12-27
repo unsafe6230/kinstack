@@ -10,16 +10,19 @@ import (
 )
 
 type Entry struct {
-	ID         int64
-	OccurredAt time.Time
-	RequestID  string
-	ActorKey   string
-	Action     string
-	Resource   string
-	Method     string
-	Status     int
-	Outcome    string
-	Metadata   map[string]string
+	ID          int64
+	OccurredAt  time.Time
+	RequestID   string
+	ActorKey    string
+	Action      string
+	Resource    string
+	Method      string
+	Status      int
+	Outcome     string
+	Reason      string
+	BeforeState map[string]any
+	AfterState  map[string]any
+	Metadata    map[string]string
 }
 
 type Query struct {

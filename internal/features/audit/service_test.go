@@ -194,3 +194,137 @@ func TestListEchoesRequestedDateBounds(t *testing.T) {
 		t.Fatalf("expected exact instant, got %q", props.Filters.To)
 	}
 }
+
+func TestListMapsReasonAndStateSnapshots(t *testing.T) {
+	repository := NewMemoryRepository()
+	base := time.Date(2026, 2, 3, 10, 0, 0, 0, time.UTC)
+	before := map[string]any{
+		"status": "pending",
+		"roles":  []any{map[string]any{"code": "viewer"}},
+	}
+	after := map[string]any{
+		"status": "approved",
+		"roles":  []any{map[string]any{"code": "auditor"}},
+	}
+	repository.Seed(Entry{
+		OccurredAt:  base,
+		RequestID:   "req-state",
+		ActorKey:    "actor-state",
+		Action:      "http.mutate",
+		Resource:    "/access/roles/:code",
+		Method:      "PATCH",
+		Status:      200,
+		Outcome:     "success",
+		Reason:      "approved by finance",
+		BeforeState: before,
+		AfterState:  after,
+	})
+	repository.Seed(Entry{
+		OccurredAt: base.Add(time.Minute),
+		RequestID:  "req-plain",
+		ActorKey:   "actor-state",
+		Action:     "http.read",
+		Resource:   "/audit",
+		Method:     "GET",
+		Status:     200,
+		Outcome:    "success",
+	})
+	before["status"] = "mutated"
+	after["roles"].([]any)[0].(map[string]any)["code"] = "mutated"
+
+	service := NewService(ServiceDependency{Repository: repository})
+	props, err := service.List(context.Background(), FilterRequest{
+		ActorKey: "actor-state",
+		PerPage:  10,
+	})
+	if err != nil {
+		t.Fatalf("list audit: %v", err)
+	}
+	if len(props.Entries) != 2 {
+		t.Fatalf("entries=%#v", props.Entries)
+	}
+
+	byRequest := map[string]EntryDTO{}
+	for _, entry := range props.Entries {
+		byRequest[entry.RequestID] = entry
+	}
+	state := byRequest["req-state"]
+	if state.Reason != "approved by finance" ||
+		state.BeforeState["status"] != "pending" ||
+		state.AfterState["status"] != "approved" ||
+		state.BeforeState["roles"].([]any)[0].(map[string]any)["code"] != "viewer" ||
+		state.AfterState["roles"].([]any)[0].(map[string]any)["code"] != "auditor" ||
+		state.Metadata != nil {
+		t.Fatalf("state entry DTO=%#v", state)
+	}
+	plain := byRequest["req-plain"]
+	if plain.Reason != "" || plain.BeforeState != nil || plain.AfterState != nil ||
+		plain.Metadata != nil {
+		t.Fatalf("plain entry DTO=%#v", plain)
+	}
+
+	state.BeforeState["status"] = "mutated-after-list"
+	state.BeforeState["roles"].([]any)[0].(map[string]any)["code"] = "mutated-after-list"
+	props, err = service.List(context.Background(), FilterRequest{
+		ActorKey: "actor-state",
+		PerPage:  10,
+	})
+	if err != nil {
+		t.Fatalf("list audit again: %v", err)
+	}
+	for _, entry := range props.Entries {
+		if entry.RequestID == "req-state" &&
+			(entry.BeforeState["status"] != "pending" ||
+				entry.BeforeState["roles"].([]any)[0].(map[string]any)["code"] != "viewer") {
+			t.Fatalf("listed state was mutated through DTO: %#v", entry)
+		}
+	}
+}
+
+func TestMemoryRepositoryClonesStates(t *testing.T) {
+	repository := NewMemoryRepository()
+	before := map[string]any{"nested": map[string]any{"status": "old"}}
+	after := map[string]any{"items": []any{map[string]any{"id": 1}}}
+	repository.Seed(Entry{
+		OccurredAt:  time.Date(2026, 2, 4, 10, 0, 0, 0, time.UTC),
+		RequestID:   "req-clone",
+		ActorKey:    "actor-clone",
+		Action:      "http.mutate",
+		Resource:    "/users/:publicID/active",
+		Method:      "POST",
+		Status:      200,
+		Outcome:     "success",
+		Reason:      "clone check",
+		BeforeState: before,
+		AfterState:  after,
+	})
+	before["nested"].(map[string]any)["status"] = "mutated"
+	after["items"].([]any)[0].(map[string]any)["id"] = 2
+
+	page, err := repository.List(context.Background(), Query{
+		Query:    pagination.Query{Page: 1, PerPage: 10},
+		ActorKey: "actor-clone",
+	})
+	if err != nil || len(page.Entries) != 1 {
+		t.Fatalf("list entries=%#v err=%v", page, err)
+	}
+	if page.Entries[0].Reason != "clone check" ||
+		page.Entries[0].BeforeState["nested"].(map[string]any)["status"] != "old" ||
+		page.Entries[0].AfterState["items"].([]any)[0].(map[string]any)["id"] != 1 {
+		t.Fatalf("seeded state was mutated through caller map: %#v", page.Entries[0])
+	}
+	page.Entries[0].BeforeState["nested"].(map[string]any)["status"] = "list-mutated"
+	page.Entries[0].AfterState["items"].([]any)[0].(map[string]any)["id"] = 99
+
+	page, err = repository.List(context.Background(), Query{
+		Query:    pagination.Query{Page: 1, PerPage: 10},
+		ActorKey: "actor-clone",
+	})
+	if err != nil || len(page.Entries) != 1 {
+		t.Fatalf("list entries=%#v err=%v", page, err)
+	}
+	if page.Entries[0].BeforeState["nested"].(map[string]any)["status"] != "old" ||
+		page.Entries[0].AfterState["items"].([]any)[0].(map[string]any)["id"] != 1 {
+		t.Fatalf("listed state was mutated through returned map: %#v", page.Entries[0])
+	}
+}

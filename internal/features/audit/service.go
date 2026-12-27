@@ -162,16 +162,21 @@ func toEntryDTO(entry Entry) EntryDTO {
 	if len(metadata) == 0 {
 		metadata = nil
 	}
+	beforeState := cloneState(entry.BeforeState)
+	afterState := cloneState(entry.AfterState)
 	return EntryDTO{
-		ID:         entry.ID,
-		OccurredAt: entry.OccurredAt.UTC().Format(time.RFC3339),
-		RequestID:  entry.RequestID,
-		ActorKey:   entry.ActorKey,
-		Action:     entry.Action,
-		Resource:   entry.Resource,
-		Method:     entry.Method,
-		Status:     entry.Status,
-		Outcome:    entry.Outcome,
-		Metadata:   metadata,
+		ID:          entry.ID,
+		OccurredAt:  entry.OccurredAt.UTC().Format(time.RFC3339),
+		RequestID:   entry.RequestID,
+		ActorKey:    entry.ActorKey,
+		Action:      entry.Action,
+		Resource:    entry.Resource,
+		Method:      entry.Method,
+		Status:      entry.Status,
+		Outcome:     entry.Outcome,
+		Reason:      entry.Reason,
+		BeforeState: beforeState,
+		AfterState:  afterState,
+		Metadata:    metadata,
 	}
 }
