@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 	fibersession "github.com/gofiber/fiber/v3/middleware/session"
@@ -16,6 +18,7 @@ const (
 	actorDisplayNameKey = "actor_display_name"
 	actorRoleKey        = "actor_role"
 	actorSuperuserKey   = "actor_superuser"
+	actorCreatedAtKey   = "actor_created_at"
 )
 
 // SuperuserPublicID identifies the ephemeral break-glass session; no database account
@@ -31,6 +34,9 @@ type SessionActor struct {
 	// Scopes carries a personal API token's permission allowlist. It is nil for
 	// normal browser sessions and non-nil (possibly empty) for bearer tokens.
 	Scopes []string `json:"scopes,omitempty"`
+	// CreatedAt is when the session was established and anchors the absolute
+	// lifetime. It is read back from the session payload on every request.
+	CreatedAt time.Time `json:"created_at,omitempty"`
 }
 
 func (a *Actor) SetActor(c fiber.Ctx, value SessionActor) error {
@@ -41,6 +47,10 @@ func (a *Actor) SetActor(c fiber.Ctx, value SessionActor) error {
 	if err := middleware.Regenerate(); err != nil {
 		return fmt.Errorf("regenerate session: %w", err)
 	}
+	if value.CreatedAt.IsZero() {
+		value.CreatedAt = a.now()
+	}
+	middleware.Set(actorCreatedAtKey, strconv.FormatInt(value.CreatedAt.UnixNano(), 10))
 	middleware.Set(actorSessionKey, value.PublicID)
 	middleware.Set(actorUsernameKey, value.Username)
 	middleware.Set(actorDisplayNameKey, value.DisplayName)
@@ -53,6 +63,11 @@ func (a *Actor) SetActor(c fiber.Ctx, value SessionActor) error {
 // SetRequestActor attaches an actor resolved by a non-session authenticator (for example
 // a bearer token); it is discarded when the request ends.
 func (a *Actor) SetRequestActor(c fiber.Ctx, value SessionActor) {
+	if value.CreatedAt.IsZero() {
+		// A bearer token is validated by its own authenticator; the session
+		// absolute lifetime only applies to browser sessions.
+		value.CreatedAt = a.now()
+	}
 	c.Locals(actorLocalKey, &value)
 }
 
@@ -86,6 +101,7 @@ func (a *Actor) ActorFromContext(c fiber.Ctx) *SessionActor {
 		DisplayName: displayName,
 		Role:        role,
 		Superuser:   superuser,
+		CreatedAt:   sessionCreatedAt(middleware),
 	}
 	c.Locals(actorLocalKey, value)
 	return value
@@ -104,11 +120,28 @@ func (a *Actor) Validated(c fiber.Ctx) bool {
 	return ok && value
 }
 
-// ValidateSession rejects sessions whose account is gone or inactive; break-glass
-// sessions have no account and are trusted while the session is intact.
+// SessionExpired reports whether a session created at createdAt has exceeded its
+// absolute lifetime at now. A payload without a creation time is treated as
+// expired so an older session cannot outlive the policy.
+func SessionExpired(createdAt, now time.Time, absolute time.Duration) bool {
+	if createdAt.IsZero() {
+		return true
+	}
+	if absolute <= 0 {
+		return false
+	}
+	return now.After(createdAt.Add(absolute))
+}
+
+// ValidateSession rejects sessions whose absolute lifetime elapsed, whose account
+// is gone, or whose account is inactive; break-glass sessions have no account and
+// are trusted while the session is intact.
 func (a *Actor) ValidateSession(ctx context.Context, value *SessionActor) error {
 	if value == nil {
 		return ErrInvalidActor
+	}
+	if SessionExpired(value.CreatedAt, a.now(), a.absoluteTimeout) {
+		return ErrSessionExpired
 	}
 	if value.Superuser {
 		return nil
@@ -160,4 +193,16 @@ func (a *Actor) RequireAuth(c fiber.Ctx) error {
 		return c.Redirect().Status(fiber.StatusSeeOther).To("/login")
 	}
 	return fiber.ErrUnauthorized
+}
+
+func sessionCreatedAt(middleware *fibersession.Middleware) time.Time {
+	raw, _ := middleware.Get(actorCreatedAtKey).(string)
+	if raw == "" {
+		return time.Time{}
+	}
+	nanos, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		return time.Time{}
+	}
+	return time.Unix(0, nanos)
 }

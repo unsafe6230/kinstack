@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 )
 
 func TestActorValidatesActiveActors(t *testing.T) {
@@ -49,7 +50,11 @@ func TestValidateSessionTrustsSuperuser(t *testing.T) {
 	repository := NewMemoryRepository()
 	actor := New(Dependency{Repository: repository})
 
-	session := &SessionActor{PublicID: SuperuserPublicID, Superuser: true}
+	session := &SessionActor{
+		PublicID:  SuperuserPublicID,
+		Superuser: true,
+		CreatedAt: time.Now(),
+	}
 	if err := actor.ValidateSession(context.Background(), session); err != nil {
 		t.Fatalf("superuser session rejected: %v", err)
 	}

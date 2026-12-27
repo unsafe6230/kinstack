@@ -13,29 +13,33 @@ import (
 const secretKeyLengthMin = 32
 
 type AppConfig struct {
-	Name                string
-	Env                 string
-	URL                 string
-	Port                int
-	SessionIdleTimeout  time.Duration
-	AuthRateLimitMax    int
-	AuthRateLimitWindow time.Duration
-	AuthLockoutMax      int
-	AuthLockoutWindow   time.Duration
-	APIRateLimitMax     int
-	APIRateLimitWindow  time.Duration
-	HTTPBodyLimit       int64
-	HTTPReadTimeout     time.Duration
-	HTTPWriteTimeout    time.Duration
-	HTTPIdleTimeout     time.Duration
-	AccessKey           string
-	SecretKey           string
-	TrustedProxies      []string
+	Name               string
+	Env                string
+	URL                string
+	Port               int
+	SessionIdleTimeout time.Duration
+	// SessionAbsoluteTimeout bounds the total lifetime of a session regardless
+	// of activity.
+	SessionAbsoluteTimeout time.Duration
+	AuthRateLimitMax       int
+	AuthRateLimitWindow    time.Duration
+	AuthLockoutMax         int
+	AuthLockoutWindow      time.Duration
+	APIRateLimitMax        int
+	APIRateLimitWindow     time.Duration
+	HTTPBodyLimit          int64
+	HTTPReadTimeout        time.Duration
+	HTTPWriteTimeout       time.Duration
+	HTTPIdleTimeout        time.Duration
+	AccessKey              string
+	SecretKey              string
+	TrustedProxies         []string
 }
 
 func (c *AppConfig) Load() {
 	c.Port = assert.OK(envInt("APP_PORT", 3000))
-	c.SessionIdleTimeout = assert.OK(envDuration("SESSION_IDLE_TIMEOUT", 24*time.Hour))
+	c.SessionIdleTimeout = assert.OK(envDuration("SESSION_IDLE_TIMEOUT", 30*time.Minute))
+	c.SessionAbsoluteTimeout = assert.OK(envDuration("SESSION_ABSOLUTE_TIMEOUT", 12*time.Hour))
 	c.AuthRateLimitMax = assert.OK(envInt("AUTH_RATE_LIMIT_MAX", 10))
 	c.AuthRateLimitWindow = assert.OK(envDuration("AUTH_RATE_LIMIT_WINDOW", time.Minute))
 	c.AuthLockoutMax = assert.OK(envInt("AUTH_LOCKOUT_MAX", 5))
@@ -94,6 +98,9 @@ func (c AppConfig) validateIdentity() error {
 func (c AppConfig) validateLimits() error {
 	if c.SessionIdleTimeout <= 0 {
 		return fmt.Errorf("SESSION_IDLE_TIMEOUT must be positive")
+	}
+	if c.SessionAbsoluteTimeout <= 0 {
+		return fmt.Errorf("SESSION_ABSOLUTE_TIMEOUT must be positive")
 	}
 	if c.AuthRateLimitMax < 1 || c.AuthRateLimitWindow <= 0 {
 		return fmt.Errorf("auth rate limit settings must be positive")

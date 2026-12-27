@@ -69,7 +69,10 @@ func Run() error {
 		return fmt.Errorf("configure actor repository: %w", err)
 	}
 	defer actorRepository.Close()
-	actorBoundary := actor.New(actor.Dependency{Repository: actorRepository})
+	actorBoundary := actor.New(actor.Dependency{
+		Repository:      actorRepository,
+		AbsoluteTimeout: cfg.App.SessionAbsoluteTimeout,
+	})
 
 	auditRepository, err := audit.NewSQLRepository(audit.RepositoryDependency{DB: db.DB})
 	if err != nil {

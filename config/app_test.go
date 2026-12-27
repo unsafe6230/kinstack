@@ -37,19 +37,20 @@ func TestAppConfigRejectsMalformedPort(t *testing.T) {
 
 func TestAppConfigRejectsInvalidAuthRateLimit(t *testing.T) {
 	cfg := AppConfig{
-		Name:                "KinStack",
-		Env:                 "development",
-		URL:                 "http://localhost:3000",
-		Port:                3000,
-		SessionIdleTimeout:  time.Hour,
-		AuthRateLimitMax:    0,
-		AuthRateLimitWindow: time.Minute,
-		APIRateLimitMax:     10,
-		APIRateLimitWindow:  time.Minute,
-		HTTPBodyLimit:       12 << 20,
-		HTTPReadTimeout:     time.Second,
-		HTTPWriteTimeout:    time.Second,
-		HTTPIdleTimeout:     time.Second,
+		Name:                   "KinStack",
+		Env:                    "development",
+		URL:                    "http://localhost:3000",
+		Port:                   3000,
+		SessionIdleTimeout:     time.Hour,
+		SessionAbsoluteTimeout: time.Hour,
+		AuthRateLimitMax:       0,
+		AuthRateLimitWindow:    time.Minute,
+		APIRateLimitMax:        10,
+		APIRateLimitWindow:     time.Minute,
+		HTTPBodyLimit:          12 << 20,
+		HTTPReadTimeout:        time.Second,
+		HTTPWriteTimeout:       time.Second,
+		HTTPIdleTimeout:        time.Second,
 	}
 	if err := cfg.Validate(); err == nil ||
 		!strings.Contains(err.Error(), "auth rate limit") {
@@ -59,19 +60,20 @@ func TestAppConfigRejectsInvalidAuthRateLimit(t *testing.T) {
 
 func TestAppConfigProductionRequiresHTTPS(t *testing.T) {
 	cfg := AppConfig{
-		Name:                "KinStack",
-		Env:                 "production",
-		URL:                 "http://app.example.test",
-		Port:                3000,
-		SessionIdleTimeout:  time.Hour,
-		AuthRateLimitMax:    5,
-		AuthRateLimitWindow: time.Minute,
-		APIRateLimitMax:     10,
-		APIRateLimitWindow:  time.Minute,
-		HTTPBodyLimit:       12 << 20,
-		HTTPReadTimeout:     time.Second,
-		HTTPWriteTimeout:    time.Second,
-		HTTPIdleTimeout:     time.Second,
+		Name:                   "KinStack",
+		Env:                    "production",
+		URL:                    "http://app.example.test",
+		Port:                   3000,
+		SessionIdleTimeout:     time.Hour,
+		SessionAbsoluteTimeout: time.Hour,
+		AuthRateLimitMax:       5,
+		AuthRateLimitWindow:    time.Minute,
+		APIRateLimitMax:        10,
+		APIRateLimitWindow:     time.Minute,
+		HTTPBodyLimit:          12 << 20,
+		HTTPReadTimeout:        time.Second,
+		HTTPWriteTimeout:       time.Second,
+		HTTPIdleTimeout:        time.Second,
 	}
 	if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), "HTTPS") {
 		t.Fatalf("expected HTTPS validation error, got %v", err)
@@ -80,21 +82,22 @@ func TestAppConfigProductionRequiresHTTPS(t *testing.T) {
 
 func TestAppConfigRequiresStrongBreakGlassSecret(t *testing.T) {
 	cfg := AppConfig{
-		Name:                "KinStack",
-		Env:                 "development",
-		URL:                 "http://localhost:3000",
-		Port:                3000,
-		SessionIdleTimeout:  time.Hour,
-		AuthRateLimitMax:    5,
-		AuthRateLimitWindow: time.Minute,
-		APIRateLimitMax:     10,
-		APIRateLimitWindow:  time.Minute,
-		HTTPBodyLimit:       12 << 20,
-		HTTPReadTimeout:     time.Second,
-		HTTPWriteTimeout:    time.Second,
-		HTTPIdleTimeout:     time.Minute,
-		AccessKey:           "superadmin",
-		SecretKey:           strings.Repeat("x", 31),
+		Name:                   "KinStack",
+		Env:                    "development",
+		URL:                    "http://localhost:3000",
+		Port:                   3000,
+		SessionIdleTimeout:     time.Hour,
+		SessionAbsoluteTimeout: time.Hour,
+		AuthRateLimitMax:       5,
+		AuthRateLimitWindow:    time.Minute,
+		APIRateLimitMax:        10,
+		APIRateLimitWindow:     time.Minute,
+		HTTPBodyLimit:          12 << 20,
+		HTTPReadTimeout:        time.Second,
+		HTTPWriteTimeout:       time.Second,
+		HTTPIdleTimeout:        time.Minute,
+		AccessKey:              "superadmin",
+		SecretKey:              strings.Repeat("x", 31),
 	}
 	if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), "SECRET_KEY") {
 		t.Fatalf("expected short SECRET_KEY rejection, got %v", err)
@@ -108,21 +111,22 @@ func TestAppConfigRequiresStrongBreakGlassSecret(t *testing.T) {
 
 func TestTrustedProxiesAcceptsAddressesAndRejectsNames(t *testing.T) {
 	cfg := AppConfig{
-		Name:                "KinStack",
-		Env:                 "production",
-		URL:                 "https://example.test",
-		Port:                3000,
-		SessionIdleTimeout:  time.Hour,
-		AuthRateLimitMax:    10,
-		AuthRateLimitWindow: time.Minute,
-		APIRateLimitMax:     10,
-		APIRateLimitWindow:  time.Minute,
-		HTTPBodyLimit:       1024,
-		HTTPReadTimeout:     time.Second,
-		HTTPWriteTimeout:    time.Second,
-		HTTPIdleTimeout:     time.Second,
-		AccessKey:           "superadmin",
-		SecretKey:           "q4Rz!Kw9tP2mXb7VnHc5YdL8sJfG3aEw",
+		Name:                   "KinStack",
+		Env:                    "production",
+		URL:                    "https://example.test",
+		Port:                   3000,
+		SessionIdleTimeout:     time.Hour,
+		SessionAbsoluteTimeout: time.Hour,
+		AuthRateLimitMax:       10,
+		AuthRateLimitWindow:    time.Minute,
+		APIRateLimitMax:        10,
+		APIRateLimitWindow:     time.Minute,
+		HTTPBodyLimit:          1024,
+		HTTPReadTimeout:        time.Second,
+		HTTPWriteTimeout:       time.Second,
+		HTTPIdleTimeout:        time.Second,
+		AccessKey:              "superadmin",
+		SecretKey:              "q4Rz!Kw9tP2mXb7VnHc5YdL8sJfG3aEw",
 	}
 	cfg.TrustedProxies = []string{"203.0.113.7", "10.0.0.0/8", "2001:db8::/32"}
 	if err := cfg.Validate(); err != nil {
@@ -132,5 +136,54 @@ func TestTrustedProxiesAcceptsAddressesAndRejectsNames(t *testing.T) {
 	cfg.TrustedProxies = []string{"proxy.internal"}
 	if err := cfg.Validate(); err == nil {
 		t.Fatal("hostnames must not be accepted as trusted proxies")
+	}
+}
+
+func TestAppConfigRejectsInvalidSessionAbsoluteTimeout(t *testing.T) {
+	t.Setenv("APP_NAME", "KinStack")
+	t.Setenv("APP_ENV", "development")
+	t.Setenv("APP_URL", "http://localhost:3000")
+	t.Setenv("APP_PORT", "3000")
+	t.Setenv("APP_BODY_LIMIT_MB", "12")
+	for _, value := range []string{"0s", "-1h"} {
+		t.Run(value, func(t *testing.T) {
+			t.Setenv("SESSION_ABSOLUTE_TIMEOUT", value)
+			var cfg AppConfig
+			cfg.Load()
+			if err := cfg.Validate(); err == nil ||
+				!strings.Contains(err.Error(), "SESSION_ABSOLUTE_TIMEOUT") {
+				t.Fatalf("expected SESSION_ABSOLUTE_TIMEOUT validation error, got %v", err)
+			}
+		})
+	}
+}
+
+func TestAppConfigSessionTimeoutDefaults(t *testing.T) {
+	t.Setenv("SESSION_IDLE_TIMEOUT", "")
+	t.Setenv("SESSION_ABSOLUTE_TIMEOUT", "")
+
+	var cfg AppConfig
+	cfg.Load()
+
+	if cfg.SessionIdleTimeout != 30*time.Minute {
+		t.Fatalf("SESSION_IDLE_TIMEOUT default = %s, want 30m", cfg.SessionIdleTimeout)
+	}
+	if cfg.SessionAbsoluteTimeout != 12*time.Hour {
+		t.Fatalf("SESSION_ABSOLUTE_TIMEOUT default = %s, want 12h", cfg.SessionAbsoluteTimeout)
+	}
+}
+
+func TestAppConfigSessionTimeoutOverrides(t *testing.T) {
+	t.Setenv("SESSION_IDLE_TIMEOUT", "45m")
+	t.Setenv("SESSION_ABSOLUTE_TIMEOUT", "36h")
+
+	var cfg AppConfig
+	cfg.Load()
+
+	if cfg.SessionIdleTimeout != 45*time.Minute {
+		t.Fatalf("SESSION_IDLE_TIMEOUT = %s, want 45m", cfg.SessionIdleTimeout)
+	}
+	if cfg.SessionAbsoluteTimeout != 36*time.Hour {
+		t.Fatalf("SESSION_ABSOLUTE_TIMEOUT = %s, want 36h", cfg.SessionAbsoluteTimeout)
 	}
 }

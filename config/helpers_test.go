@@ -116,21 +116,22 @@ func TestProductionRejectsExampleRustFSCredentials(t *testing.T) {
 func TestProductionRejectsExampleBreakGlassSecret(t *testing.T) {
 	t.Setenv("APP_ENV", "production")
 	cfg := AppConfig{
-		Name:                "KinStack",
-		Env:                 "production",
-		URL:                 "https://app.example.test",
-		AccessKey:           "superadmin",
-		SecretKey:           "replace-with-random-secret-at-least-32-characters",
-		Port:                3000,
-		SessionIdleTimeout:  time.Hour,
-		AuthRateLimitMax:    10,
-		AuthRateLimitWindow: time.Minute,
-		APIRateLimitMax:     10,
-		APIRateLimitWindow:  time.Minute,
-		HTTPBodyLimit:       12 << 20,
-		HTTPReadTimeout:     time.Second,
-		HTTPWriteTimeout:    time.Second,
-		HTTPIdleTimeout:     time.Second,
+		Name:                   "KinStack",
+		Env:                    "production",
+		URL:                    "https://app.example.test",
+		AccessKey:              "superadmin",
+		SecretKey:              "replace-with-random-secret-at-least-32-characters",
+		Port:                   3000,
+		SessionIdleTimeout:     time.Hour,
+		SessionAbsoluteTimeout: time.Hour,
+		AuthRateLimitMax:       10,
+		AuthRateLimitWindow:    time.Minute,
+		APIRateLimitMax:        10,
+		APIRateLimitWindow:     time.Minute,
+		HTTPBodyLimit:          12 << 20,
+		HTTPReadTimeout:        time.Second,
+		HTTPWriteTimeout:       time.Second,
+		HTTPIdleTimeout:        time.Second,
 	}
 	err := cfg.Validate()
 	if err == nil || !strings.Contains(err.Error(), "SECRET_KEY") {
