@@ -8,8 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v3"
 	"kinstack/internal/platform/session"
+
+	"github.com/gofiber/fiber/v3"
 )
 
 func TestSessionExpired(t *testing.T) {
@@ -45,18 +46,38 @@ func TestValidateSessionRejectsExpiredAbsoluteLifetime(t *testing.T) {
 		Now:             func() time.Time { return now },
 	})
 
-	fresh := &SessionActor{PublicID: SuperuserPublicID, Superuser: true, CreatedAt: now.Add(-time.Minute)}
+	fresh := &SessionActor{
+		PublicID:  SuperuserPublicID,
+		Superuser: true,
+		CreatedAt: now.Add(-time.Minute),
+	}
 	if err := actor.ValidateSession(context.Background(), fresh); err != nil {
 		t.Fatalf("fresh session rejected: %v", err)
 	}
 
-	expired := &SessionActor{PublicID: SuperuserPublicID, Superuser: true, CreatedAt: now.Add(-2 * time.Hour)}
-	if err := actor.ValidateSession(context.Background(), expired); !errors.Is(err, ErrSessionExpired) {
+	expired := &SessionActor{
+		PublicID:  SuperuserPublicID,
+		Superuser: true,
+		CreatedAt: now.Add(-2 * time.Hour),
+	}
+	if err := actor.ValidateSession(
+		context.Background(),
+		expired,
+	); !errors.Is(
+		err,
+		ErrSessionExpired,
+	) {
 		t.Fatalf("expected expired session error, got %v", err)
 	}
 
 	missing := &SessionActor{PublicID: SuperuserPublicID, Superuser: true}
-	if err := actor.ValidateSession(context.Background(), missing); !errors.Is(err, ErrSessionExpired) {
+	if err := actor.ValidateSession(
+		context.Background(),
+		missing,
+	); !errors.Is(
+		err,
+		ErrSessionExpired,
+	) {
 		t.Fatalf("missing creation time must expire, got %v", err)
 	}
 }

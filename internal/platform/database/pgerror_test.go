@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/lib/pq"
+	"github.com/lib/pq/pqerror"
 )
 
 func TestSQLStateAndViolationHelpersForPGConn(t *testing.T) {
@@ -67,7 +68,7 @@ func TestSQLStateAndViolationHelpersForPQ(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			err := &pq.Error{
-				Code:       pq.ErrorCode(tc.code),
+				Code:       pqerror.Code(tc.code),
 				Constraint: "some_constraint",
 				Message:    "some message",
 			}
@@ -109,7 +110,7 @@ func TestHelpersUnwrapWrappedErrors(t *testing.T) {
 		{
 			name: "pq",
 			err: fmt.Errorf("wrapped: %w", &pq.Error{
-				Code:       pq.ErrorCode(codeUniqueViolation),
+				Code:       pqerror.Code(codeUniqueViolation),
 				Constraint: "users_email_active_idx",
 				Message:    "duplicate key",
 			}),

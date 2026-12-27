@@ -59,7 +59,13 @@ func TestErrorTraceEnabled(t *testing.T) {
 			t.Setenv("APP_ERROR_TRACE", tc.flag)
 
 			if got := errorTraceEnabled(config.AppConfig{Env: tc.env}); got != tc.want {
-				t.Fatalf("errorTraceEnabled(env=%q, flag=%q)=%v want %v", tc.env, tc.flag, got, tc.want)
+				t.Fatalf(
+					"errorTraceEnabled(env=%q, flag=%q)=%v want %v",
+					tc.env,
+					tc.flag,
+					got,
+					tc.want,
+				)
 			}
 		})
 	}
@@ -105,7 +111,11 @@ func newErrorTestApp(views *captureViews, env string, stack []debug.StackFrame) 
 func TestErrorResponseIncludesTraceInDevelopmentWhenOptedIn(t *testing.T) {
 	t.Setenv("APP_ERROR_TRACE", "true")
 	views := &captureViews{}
-	app := newErrorTestApp(views, "development", []debug.StackFrame{{Function: "boom", File: "boom.go", Line: 42}})
+	app := newErrorTestApp(
+		views,
+		"development",
+		[]debug.StackFrame{{Function: "boom", File: "boom.go", Line: 42}},
+	)
 
 	response, err := app.Test(httptest.NewRequest("GET", "/boom", nil))
 	if err != nil {

@@ -79,7 +79,9 @@ func TestFileDownloadHeaders(t *testing.T) {
 				Repository: repository,
 				Storage:    staticStorage{data: []byte("data")},
 			})
-			actorBoundary := actor.New(actor.Dependency{Repository: actor.NewMemoryRepository("user-1")})
+			actorBoundary := actor.New(
+				actor.Dependency{Repository: actor.NewMemoryRepository("user-1")},
+			)
 			handler := &Handler{service: service, actor: actorBoundary, logger: applog.NoopLogger{}}
 			app := fiber.New()
 			app.Use(func(c fiber.Ctx) error {
