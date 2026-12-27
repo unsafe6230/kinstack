@@ -15,13 +15,14 @@ import AppCellTime from "@/components/cells/AppCellTime.vue";
 import { usePageVisit } from "@/composables/usePageVisit";
 import AppLayout from "@/layouts/AppLayout.vue";
 import BaseLayout from "@/layouts/BaseLayout.vue";
-import { auditPageSchema } from "@/lib/contracts/audit";
+import { type AuditEntry, auditPageSchema } from "@/lib/contracts/audit";
 import { useAction } from "@/lib/dialog";
 import { icons } from "@/lib/icons";
 import { usePageProps, usePageSchema } from "@/lib/page-props";
 import { useTableView } from "@/lib/table-view";
 
 import { actionLabel, createAuditColumns, outcomeColor, outcomeLabel, statusColor } from "./columns";
+import AuditEntryDetail from "./components/AuditEntryDetail.vue";
 import {
   ALL_FILTER,
   RESET_FILTER_KEY,
@@ -188,7 +189,15 @@ function exportCsv() {
   window.location.assign(exportUrl.value);
 }
 
-const view = useTableView("audit", createAuditColumns(), { paged: false });
+const detailOpen = ref(false);
+const selectedEntry = ref<AuditEntry | null>(null);
+
+function openDetail(entry: AuditEntry) {
+  selectedEntry.value = entry;
+  detailOpen.value = true;
+}
+
+const view = useTableView("audit", createAuditColumns({ onView: openDetail }), { paged: false });
 const { pending } = usePageVisit();
 </script>
 
@@ -287,13 +296,21 @@ const { pending } = usePageVisit();
                   truncate />
               </div>
 
-              <div class="border-default border-t pt-2">
+              <div class="border-default flex items-center justify-between gap-3 border-t pt-2">
                 <AppCellStack
                   class="min-w-0"
                   :primary="entry.actor_key || 'anonymous'"
                   :secondary="entry.request_id || '-'"
                   mono="secondary"
                   truncate />
+                <UButton
+                  :icon="icons.eye"
+                  color="neutral"
+                  variant="outline"
+                  size="xs"
+                  label="View details"
+                  :aria-label="`View details for audit entry ${entry.id}`"
+                  @click="openDetail(entry)" />
               </div>
             </article>
           </AppMobileList>
@@ -312,4 +329,6 @@ const { pending } = usePageVisit();
       </div>
     </template>
   </UDashboardPanel>
+
+  <AuditEntryDetail v-model:open="detailOpen" :entry="selectedEntry" />
 </template>
