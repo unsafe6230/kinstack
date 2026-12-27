@@ -36,51 +36,7 @@ func newFiberApp(d FiberAppDependency) *fiber.App {
 		WriteTimeout: d.Config.App.HTTPWriteTimeout,
 		IdleTimeout:  d.Config.App.HTTPIdleTimeout,
 		Views:        inertia.Views{Inner: d.Inertia.Engine},
-		ErrorHandler: d.Inertia.ErrorHandler(func(c fiber.Ctx, err error) error {
-			problem := httperror.Describe(err)
-			if problem.Status >= fiber.StatusInternalServerError {
-				d.Telemetry.CaptureException(c, err)
-			}
-			recovererStackFrames := []debug.StackFrame{}
-
-			if stack, ok := c.Locals("recoverer_stack_trace").([]debug.StackFrame); ok {
-				recovererStackFrames = stack
-			}
-
-			if len(recovererStackFrames) > 0 {
-				log.ForRequest(d.Log, c.RequestID()).Errorw(
-					"unexpected request failed",
-					"code",
-					problem.Code,
-					"status",
-					problem.Status,
-					"error",
-					err,
-					"trace",
-					recovererStackFrames,
-				)
-			}
-
-			// JSON clients receive one stable envelope regardless of which feature
-			// produced the error. Inertia requests intentionally keep the page
-			// contract so navigation and server-rendered fallbacks remain intact.
-			if strings.Contains(c.Get("Accept"), "application/json") && c.Get("X-Inertia") == "" {
-				return c.Status(problem.Status).JSON(fiber.Map{"error": problem})
-			}
-
-			component := "errors/server"
-			if problem.Status == fiber.StatusNotFound {
-				component = "errors/not-found"
-			}
-			return c.Status(problem.Status).Render(component, fiber.Map{
-				"status":    problem.Status,
-				"code":      problem.Code,
-				"kind":      problem.Kind,
-				"message":   problem.Message,
-				"retryable": problem.Retryable,
-				"trace":     recovererStackFrames,
-			})
-		}),
+		ErrorHandler: d.Inertia.ErrorHandler(requestErrorHandler(d)),
 	}
 	if trust := trustProxyConfig(d.Config.App); trust != nil {
 		fiberConfig.TrustProxy = true
@@ -89,6 +45,83 @@ func newFiberApp(d FiberAppDependency) *fiber.App {
 	app := fiber.New(fiberConfig)
 	d.Log.Infow("Fiber configured")
 	return app
+}
+
+// requestErrorHandler turns a request failure into the API envelope or the
+// Inertia error page, reporting server-side detail to telemetry and the log.
+func requestErrorHandler(d FiberAppDependency) fiber.ErrorHandler {
+	return func(c fiber.Ctx, err error) error {
+		problem := httperror.Describe(err)
+		if problem.Status >= fiber.StatusInternalServerError {
+			d.Telemetry.CaptureException(c, err)
+		}
+		recovererStackFrames := []debug.StackFrame{}
+
+		if stack, ok := c.Locals("recoverer_stack_trace").([]debug.StackFrame); ok {
+			recovererStackFrames = stack
+		}
+
+		if len(recovererStackFrames) > 0 {
+			log.ForRequest(d.Log, c.RequestID()).Errorw(
+				"unexpected request failed",
+				"code",
+				problem.Code,
+				"status",
+				problem.Status,
+				"error",
+				err,
+				"trace",
+				recovererStackFrames,
+			)
+		}
+
+		return errorResponse(c, d.Config.App, problem, recovererStackFrames)
+	}
+}
+
+// errorResponse writes the stable JSON envelope for API clients and the Inertia
+// error page for browsers. Stack frames only reach the page when traces are on.
+func errorResponse(
+	c fiber.Ctx,
+	app config.AppConfig,
+	problem httperror.Problem,
+	trace []debug.StackFrame,
+) error {
+	// JSON clients receive one stable envelope regardless of which feature
+	// produced the error. Inertia requests intentionally keep the page
+	// contract so navigation and server-rendered fallbacks remain intact.
+	if strings.Contains(c.Get("Accept"), "application/json") && c.Get("X-Inertia") == "" {
+		return c.Status(problem.Status).JSON(fiber.Map{"error": problem})
+	}
+
+	component := "errors/server"
+	if problem.Status == fiber.StatusNotFound {
+		component = "errors/not-found"
+	}
+	props := fiber.Map{
+		"status":    problem.Status,
+		"code":      problem.Code,
+		"kind":      problem.Kind,
+		"message":   problem.Message,
+		"retryable": problem.Retryable,
+	}
+	if errorTraceEnabled(app) {
+		props["trace"] = trace
+	}
+	return c.Status(problem.Status).Render(component, props)
+}
+
+// errorTraceEnabled gates client-facing stack traces: local development only,
+// and only with an explicit opt-in. Every other environment stays opaque.
+func errorTraceEnabled(app config.AppConfig) bool {
+	if app.Env != "development" {
+		return false
+	}
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("APP_ERROR_TRACE"))) {
+	case "1", "true", "yes":
+		return true
+	}
+	return false
 }
 
 // registerStaticAssets serves the Vite build output; Inertia switches to dev-server
