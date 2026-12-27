@@ -12,8 +12,7 @@ import (
 
 	passkeyssqlc "kinstack/internal/features/passkeys/sqlc"
 	"kinstack/internal/pkg/assert"
-
-	"github.com/lib/pq"
+	"kinstack/internal/platform/database"
 )
 
 type SQLRepository struct {
@@ -85,8 +84,7 @@ func (r *SQLRepository) SavePasskey(ctx context.Context, id string, record Passk
 		Credential:   credential,
 	})
 	if err != nil {
-		var pqErr *pq.Error
-		if errors.As(err, &pqErr) && pqErr.Code == "23505" {
+		if database.IsUniqueViolation(err) {
 			return ErrPasskeyConflict
 		}
 		return fmt.Errorf("save passkey: %w", err)

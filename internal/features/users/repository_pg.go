@@ -10,8 +10,7 @@ import (
 	usersqlc "kinstack/internal/features/users/sqlc"
 	"kinstack/internal/pkg/assert"
 	"kinstack/internal/pkg/pagination"
-
-	"github.com/lib/pq"
+	"kinstack/internal/platform/database"
 )
 
 type SQLRepository struct {
@@ -91,8 +90,8 @@ func (r *SQLRepository) CreateUser(ctx context.Context, input CreateUserInput) (
 		PasswordHash: input.PasswordHash,
 		Invited:      input.Invited,
 	})
-	if constraint, ok := uniqueViolationConstraint(err); ok {
-		if constraint == "users_email_active_idx" {
+	if database.IsUniqueViolation(err) {
+		if database.ConstraintName(err) == "users_email_active_idx" {
 			return UserResult{}, ErrEmailTaken
 		}
 		return UserResult{}, ErrUsernameTaken
@@ -112,10 +111,8 @@ func (r *SQLRepository) UpdateUser(ctx context.Context, input UpdateUserInput) (
 	if errors.Is(err, sql.ErrNoRows) {
 		return UserResult{}, ErrNotFound
 	}
-	if constraint, ok := uniqueViolationConstraint(
-		err,
-	); ok &&
-		constraint == "users_email_active_idx" {
+	if database.IsUniqueViolation(err) &&
+		database.ConstraintName(err) == "users_email_active_idx" {
 		return UserResult{}, ErrEmailTaken
 	}
 	if err != nil {
@@ -272,12 +269,4 @@ func nullableTime(value sql.NullTime) *time.Time {
 		return nil
 	}
 	return &value.Time
-}
-
-func uniqueViolationConstraint(err error) (string, bool) {
-	var pqErr *pq.Error
-	if errors.As(err, &pqErr) && pqErr.Code == "23505" {
-		return pqErr.Constraint, true
-	}
-	return "", false
 }
