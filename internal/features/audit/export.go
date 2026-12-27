@@ -50,37 +50,66 @@ func (s *Service) Export(ctx context.Context, request FilterRequest) ([]byte, st
 	if err := exportcsv.WriteRow(writer, exportHeader); err != nil {
 		return nil, "", fmt.Errorf("write audit export header: %w", err)
 	}
-
-	written := 0
-	query := filter.Query
-	for page := 1; written < exportRowCap; page++ {
-		query.Query = pagination.Query{Page: page, PerPage: exportPageSize}
-		result, err := s.repository.List(ctx, query)
-		if err != nil {
-			return nil, "", err
-		}
-		for _, entry := range result.Entries {
-			if written >= exportRowCap {
-				break
-			}
-			cells, err := exportRow(toEntryDTO(entry))
-			if err != nil {
-				return nil, "", err
-			}
-			if err := exportcsv.WriteRow(writer, cells); err != nil {
-				return nil, "", fmt.Errorf("write audit export row: %w", err)
-			}
-			written++
-		}
-		if len(result.Entries) < exportPageSize || written >= result.Total {
-			break
-		}
+	if err := s.writeExportPages(ctx, writer, filter.Query); err != nil {
+		return nil, "", err
 	}
 	writer.Flush()
 	if err := writer.Error(); err != nil {
 		return nil, "", fmt.Errorf("flush audit export: %w", err)
 	}
 	return buffer.Bytes(), exportFilename, nil
+}
+
+func (s *Service) writeExportPages(
+	ctx context.Context,
+	writer *exportcsv.CSVWriter,
+	base Query,
+) error {
+	written := 0
+	query := base
+	for page := 1; written < exportRowCap; page++ {
+		result, err := s.listExportPage(ctx, &query, page)
+		if err != nil {
+			return err
+		}
+		written, err = writeExportEntries(writer, result.Entries, written)
+		if err != nil {
+			return err
+		}
+		if len(result.Entries) < exportPageSize || written >= result.Total {
+			break
+		}
+	}
+	return nil
+}
+
+func (s *Service) listExportPage(ctx context.Context, query *Query, page int) (Page, error) {
+	query.Query = pagination.Query{Page: page, PerPage: exportPageSize}
+	return s.repository.List(ctx, *query)
+}
+
+func writeExportEntries(writer *exportcsv.CSVWriter, entries []Entry, written int) (int, error) {
+	for _, entry := range entries {
+		if written >= exportRowCap {
+			break
+		}
+		if err := writeExportEntry(writer, entry); err != nil {
+			return written, err
+		}
+		written++
+	}
+	return written, nil
+}
+
+func writeExportEntry(writer *exportcsv.CSVWriter, entry Entry) error {
+	cells, err := exportRow(toEntryDTO(entry))
+	if err != nil {
+		return err
+	}
+	if err := exportcsv.WriteRow(writer, cells); err != nil {
+		return fmt.Errorf("write audit export row: %w", err)
+	}
+	return nil
 }
 
 func exportRow(entry EntryDTO) ([]string, error) {
