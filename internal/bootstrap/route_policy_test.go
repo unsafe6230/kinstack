@@ -30,6 +30,7 @@ func TestRoutePolicyCoversWorkspaceRoutes(t *testing.T) {
 		"POST /access/users/:publicID/permissions",
 		"POST /access/users/:publicID/permissions/delete",
 		"GET /audit",
+		"GET /audit/export",
 		"GET /media",
 		"POST /media",
 		"POST /media/:publicID/delete",
@@ -71,12 +72,13 @@ func TestRoutePolicyKeysAreWellFormed(t *testing.T) {
 // Workspace mutations must never be mounted without an explicit permission.
 func TestSensitiveRoutesRequirePermission(t *testing.T) {
 	sensitive := map[string]authz.Permission{
-		"GET /users":  authz.PermissionUsersView,
-		"POST /users": authz.PermissionUsersManage,
-		"GET /access": authz.PermissionAccessManage,
-		"GET /audit":  authz.PermissionAuditView,
-		"GET /media":  authz.PermissionMediaView,
-		"POST /media": authz.PermissionMediaManage,
+		"GET /users":        authz.PermissionUsersView,
+		"POST /users":       authz.PermissionUsersManage,
+		"GET /access":       authz.PermissionAccessManage,
+		"GET /audit":        authz.PermissionAuditView,
+		"GET /audit/export": authz.PermissionAuditView,
+		"GET /media":        authz.PermissionMediaView,
+		"POST /media":       authz.PermissionMediaManage,
 	}
 	for route, want := range sensitive {
 		if got := routePolicy[route]; got != want {

@@ -25,6 +25,7 @@ import { actionLabel, createAuditColumns, outcomeColor, outcomeLabel, statusColo
 import {
   ALL_FILTER,
   RESET_FILTER_KEY,
+  buildAuditExportUrl,
   createAuditPresets,
   createQuickFilterItems,
   isPresetActive,
@@ -94,6 +95,7 @@ function toQuery(state: Filters): Record<string, string> {
 
 // Pagination must carry the filters the server actually applied, not a draft.
 const activeFilters = computed<Record<string, string>>(() => toQuery(currentFilters.value));
+const exportUrl = computed(() => buildAuditExportUrl(activeFilters.value));
 
 // One visit at a time: a second preset click while the first is in flight would
 // race the filter state against the URL.
@@ -182,6 +184,10 @@ function resetFilters() {
   navigate({});
 }
 
+function exportCsv() {
+  window.location.assign(exportUrl.value);
+}
+
 const view = useTableView("audit", createAuditColumns(), { paged: false });
 const { pending } = usePageVisit();
 </script>
@@ -231,6 +237,14 @@ const { pending } = usePageVisit();
               <AppInputDate v-model="form.to" placeholder="2026-01-01" class="w-full" />
             </UFormField>
           </AppFilterMenu>
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="sm"
+            :icon="icons.download"
+            label="Export CSV"
+            :disabled="applying"
+            @click="exportCsv" />
         </div>
 
         <AppTableCard :view="view" class="hidden md:block">

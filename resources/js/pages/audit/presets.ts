@@ -95,3 +95,15 @@ export function togglePreset(state: AuditFilterState, preset: AuditPreset): Audi
   }
   return next;
 }
+
+/** Builds the CSV export URL from the same applied filters the table uses. */
+export function buildAuditExportUrl(filters: Record<string, string>): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) {
+      params.set(key, value);
+    }
+  }
+  const query = params.toString();
+  return query ? `/audit/export?${query}` : "/audit/export";
+}

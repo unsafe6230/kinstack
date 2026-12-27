@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   ALL_FILTER,
+  buildAuditExportUrl,
   createAuditPresets,
   createQuickFilterItems,
   isPresetActive,
@@ -113,5 +114,14 @@ describe("togglePreset", () => {
     const state = togglePreset(base, preset("mine", "actor-9"));
     expect(state.actor_key).toBe("actor-9");
     expect(togglePreset(state, preset("mine", "actor-9")).actor_key).toBe("");
+  });
+});
+
+describe("buildAuditExportUrl", () => {
+  test("encodes the applied filters onto the export endpoint", () => {
+    expect(buildAuditExportUrl({ actor_key: "actor 1", outcome: "failure", from: "2026-03-09" })).toBe(
+      "/audit/export?actor_key=actor+1&outcome=failure&from=2026-03-09",
+    );
+    expect(buildAuditExportUrl({})).toBe("/audit/export");
   });
 });
