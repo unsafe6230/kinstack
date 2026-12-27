@@ -9,8 +9,8 @@ cd "$root"
 
 generated=(
   db/schema.sql
-  'internal/features/*/sqlc'
-  'internal/platform/*/sqlc'
+  'internal/features/*/sqlc/*'
+  'internal/platform/*/sqlc/*'
 )
 
 go run ./cmd/schema
