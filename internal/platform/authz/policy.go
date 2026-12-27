@@ -51,6 +51,22 @@ func (r Resource) Float(key string) (float64, bool) {
 	}
 }
 
+// Amount reads an integer number of minor units. Floats are refused on purpose:
+// a limit expressed in minor units needs every bit of an int64, and float64
+// silently rounds above 2^53.
+func (r Resource) Amount(key string) (int64, bool) {
+	switch value := r[key].(type) {
+	case int64:
+		return value, true
+	case int:
+		return int64(value), true
+	case int32:
+		return int64(value), true
+	default:
+		return 0, false
+	}
+}
+
 func (r Resource) Bool(key string) (bool, bool) {
 	value, ok := r[key].(bool)
 	return value, ok
@@ -112,12 +128,13 @@ func (p OwnershipPolicy) Evaluate(req Request) *Decision {
 }
 
 // AmountLimitPolicy denies over Limit unless the principal holds the exempt role, and
-// abstains when the amount is absent.
+// abstains when the amount is absent. Limit is in minor units, never a float: the
+// comparison must stay exact.
 type AmountLimitPolicy struct {
 	PolicyName string
 	Permission Permission
 	ExemptRole string
-	Limit      float64
+	Limit      int64
 	Message    string
 }
 
@@ -127,7 +144,7 @@ func (p AmountLimitPolicy) Evaluate(req Request) *Decision {
 	if req.Permission != p.Permission {
 		return nil
 	}
-	amount, ok := req.Resource.Float(ResourceAmount)
+	amount, ok := req.Resource.Amount(ResourceAmount)
 	if !ok {
 		return nil
 	}
