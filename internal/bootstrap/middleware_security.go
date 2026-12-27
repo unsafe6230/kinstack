@@ -42,6 +42,9 @@ func registerTransportMiddleware(d GlobalMiddlewareDependency) {
 			d.Config.Umami.ScriptURL,
 		),
 		ImageSources: cspSources(d.Config.Security.ExtraImageSources, d.Config.RustFS.PublicURL),
+		// Only a deployment behind TLS can honour the upgrade; the development
+		// asset server is plain http and would be asked for an https URL.
+		UpgradeInsecureRequests: !strings.EqualFold(d.Config.App.Env, "development"),
 	}))
 	d.App.Use(recoverer.New(recoverer.Config{
 		EnableStackTrace: true,

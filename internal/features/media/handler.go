@@ -135,13 +135,36 @@ func (h *Handler) file(c fiber.Ctx) error {
 		)
 	}
 	c.Set(fiber.HeaderContentType, asset.ContentType)
+	c.Set(fiber.HeaderXContentTypeOptions, "nosniff")
 	// Filenames are user supplied; quote and strip control characters so they
-	// cannot break out of the Content-Disposition header.
+	// cannot break out of the Content-Disposition header. Only types a browser
+	// can render inertly are displayed inline; everything else (HTML, SVG,
+	// XML) downloads so it cannot execute in the application origin.
 	c.Set(
 		fiber.HeaderContentDisposition,
-		"inline; filename=\""+headerSafeFilename(asset.Filename)+"\"",
+		contentDisposition(asset.ContentType)+"; filename=\""+
+			headerSafeFilename(asset.Filename)+"\"",
 	)
 	return c.Send(data)
+}
+
+// inlineSafeContentTypes are the upload types that may be rendered in the
+// application origin. SVG and HTML are deliberately absent: they can carry
+// script and would execute with the application's cookies.
+var inlineSafeContentTypes = map[string]struct{}{
+	"image/png":       {},
+	"image/jpeg":      {},
+	"image/gif":       {},
+	"image/webp":      {},
+	"application/pdf": {},
+}
+
+func contentDisposition(contentType string) string {
+	mediaType := strings.ToLower(strings.TrimSpace(strings.SplitN(contentType, ";", 2)[0]))
+	if _, ok := inlineSafeContentTypes[mediaType]; ok {
+		return "inline"
+	}
+	return "attachment"
 }
 
 func headerSafeFilename(filename string) string {

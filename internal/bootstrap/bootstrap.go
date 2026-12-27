@@ -49,6 +49,7 @@ func Run() error {
 		Storage:      valkeyStorage,
 		IdleTimeout:  cfg.App.SessionIdleTimeout,
 		CookieSecure: cfg.App.Env == "production",
+		AppEnv:       cfg.App.Env,
 		Log:          logger,
 	})
 	runtimeSession := session.NewMiddleware(sessionStore, cfg.App.SessionIdleTimeout)
