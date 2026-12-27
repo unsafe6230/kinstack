@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import { computed } from "vue";
+
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
+import AppFormErrorSummary from "@/components/AppFormErrorSummary.vue";
+import { attachLabels, normaliseErrors, withoutGeneralErrors } from "@/lib/form-errors";
 
 import type { TwoFactorPasswordForm } from "../types";
 
@@ -18,6 +22,13 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{ confirm: [] }>();
+
+const summaryErrors = computed(() =>
+  attachLabels(normaliseErrors(withoutGeneralErrors(props.passwordForm.errors)), {
+    two_factor_password: "Account password",
+    password: "Account password",
+  }),
+);
 </script>
 
 <template>
@@ -31,12 +42,14 @@ const emit = defineEmits<{ confirm: [] }>();
     @update:open="(value: boolean) => (open = value)"
     @confirm="emit('confirm')">
     <form id="confirm-security-action" class="space-y-3" @submit.prevent="emit('confirm')">
+      <AppFormErrorSummary :errors="summaryErrors" />
       <UFormField
         label="Account password"
         description="Verified before the change is applied."
         :error="props.fieldError('two_factor_password', props.passwordForm.errors)">
         <UInput
           v-model="props.passwordForm.password"
+          data-field="two_factor_password"
           type="password"
           placeholder="••••••••"
           autocomplete="current-password"

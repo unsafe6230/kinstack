@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+import AppFormErrorSummary from "@/components/AppFormErrorSummary.vue";
+import { attachLabels, normaliseErrors, withoutGeneralErrors } from "@/lib/form-errors";
 import { icons } from "@/lib/icons";
 
 import type { TwoFactor, TwoFactorCodeForm } from "../types";
@@ -27,6 +29,9 @@ const code = computed<number[]>({
 });
 
 const codeError = computed(() => props.fieldError("code", props.twoFactorForm.errors));
+const summaryErrors = computed(() =>
+  attachLabels(normaliseErrors(withoutGeneralErrors(props.twoFactorForm.errors)), { code: "Verification code" }),
+);
 const ready = computed(() => props.twoFactor.pending_secret.length > 0 || props.qrDataUrl.length > 0);
 </script>
 
@@ -55,9 +60,11 @@ const ready = computed(() => props.twoFactor.pending_secret.length > 0 || props.
           </div>
 
           <form id="confirm-two-factor" class="space-y-2" @submit.prevent="emit('submit')">
+            <AppFormErrorSummary :errors="summaryErrors" />
             <UFormField label="Verification code" :error="codeError">
               <UPinInput
                 v-model="code"
+                data-field="code"
                 :length="6"
                 type="number"
                 otp

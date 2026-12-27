@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import { computed } from "vue";
+
+import AppFormErrorSummary from "@/components/AppFormErrorSummary.vue";
 import AppInputDate from "@/components/AppInputDate.vue";
+import { attachLabels, normaliseErrors } from "@/lib/form-errors";
 import { icons } from "@/lib/icons";
 
 import type { Override, OverrideForm, UserAccess } from "../types";
 
 const open = defineModel<boolean>("open", { required: true });
 
-defineProps<{
+const props = defineProps<{
   user: UserAccess | null;
   overrideForm: OverrideForm;
   permissionOptions: { label: string; value: string }[];
@@ -15,6 +19,22 @@ defineProps<{
   submitOverride: () => void;
   requestRemoveOverride: (user: UserAccess, override: Override) => void;
 }>();
+
+const summaryErrors = computed(() => {
+  const bag: Record<string, string> = {};
+  for (const field of ["permission", "effect", "reason", "expires_at"]) {
+    const message = props.fieldError(field);
+    if (message) {
+      bag[field] = message;
+    }
+  }
+  return attachLabels(normaliseErrors(bag), {
+    permission: "Permission",
+    effect: "Effect",
+    reason: "Reason",
+    expires_at: "Valid until",
+  });
+});
 
 function focusPermissionForm() {
   document.getElementById("override-permission")?.focus();
@@ -73,15 +93,18 @@ function focusPermissionForm() {
           <p id="override-permission-form" class="text-muted text-xs font-semibold tracking-wide uppercase">
             Add / edit permission
           </p>
+          <AppFormErrorSummary :errors="summaryErrors" />
           <UFormField label="Permission" :error="fieldError('permission')">
             <USelect
               id="override-permission"
+              data-field="permission"
               v-model="overrideForm.permission"
               :items="permissionOptions"
               class="w-full" />
           </UFormField>
           <UFormField label="Effect" :error="fieldError('effect')">
             <USelect
+              data-field="effect"
               v-model="overrideForm.effect"
               :items="[
                 { label: 'Allow — add permission', value: 'allow' },
@@ -90,10 +113,18 @@ function focusPermissionForm() {
               class="w-full" />
           </UFormField>
           <UFormField label="Reason" :error="fieldError('reason')">
-            <UInput v-model="overrideForm.reason" placeholder="e.g. covering the night shift" class="w-full" />
+            <UInput
+              v-model="overrideForm.reason"
+              data-field="reason"
+              placeholder="e.g. covering the night shift"
+              class="w-full" />
           </UFormField>
           <UFormField label="Valid until (optional)" :error="fieldError('expires_at')">
-            <AppInputDate v-model="overrideForm.expires" placeholder="2026-01-01" class="w-full" />
+            <AppInputDate
+              v-model="overrideForm.expires"
+              data-field="expires_at"
+              placeholder="2026-01-01"
+              class="w-full" />
           </UFormField>
           <UButton label="Save custom permission" block :loading="submitting" @click="submitOverride" />
         </div>

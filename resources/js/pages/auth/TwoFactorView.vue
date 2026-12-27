@@ -3,8 +3,10 @@ import { Head, useForm } from "@inertiajs/vue3";
 import type { AuthFormField, FormSubmitEvent } from "@nuxt/ui";
 import { computed, ref } from "vue";
 
+import AppFormErrorSummary from "@/components/AppFormErrorSummary.vue";
 import AuthLayout from "@/layouts/AuthLayout.vue";
 import BaseLayout from "@/layouts/BaseLayout.vue";
+import { attachLabels, normaliseErrors, withoutGeneralErrors } from "@/lib/form-errors";
 import { icons } from "@/lib/icons";
 
 defineOptions({
@@ -22,13 +24,21 @@ defineOptions({
 
 const form = useForm({ code: "" });
 
+type Field = AuthFormField & { "data-field"?: string };
+
+const fieldErrors = computed(() =>
+  attachLabels(normaliseErrors(withoutGeneralErrors(form.errors)), { code: "Verification code" }),
+);
+
 // Authenticator codes are six digits, so they get one box per digit. Recovery
 // codes are longer and alphanumeric, so they fall back to a regular input.
 const useRecoveryCode = ref(false);
 
-const fields = computed<AuthFormField[]>(() => [
+const fields = computed<Field[]>(() => [
   {
     name: "code",
+    id: "field-code",
+    "data-field": "code",
     type: "otp",
     label: "Verification code",
     length: 6,
@@ -68,6 +78,7 @@ function cancel() {
 <template>
   <Head title="Two-step verification" />
   <div class="space-y-4">
+    <AppFormErrorSummary :errors="fieldErrors" />
     <UAuthForm
       v-if="!useRecoveryCode"
       :fields="fields"
@@ -84,6 +95,7 @@ function cancel() {
       <UFormField label="Recovery code" :error="form.errors.code">
         <UInput
           v-model="form.code"
+          data-field="code"
           size="lg"
           placeholder="xxxxx-xxxxx"
           autocomplete="one-time-code"

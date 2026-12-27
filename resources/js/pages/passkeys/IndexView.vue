@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import { z } from "zod";
 
 import AppConfirmDialog from "@/components/AppConfirmDialog.vue";
+import AppFormErrorSummary from "@/components/AppFormErrorSummary.vue";
 import AppPagination from "@/components/AppPagination.vue";
 import AppCellTime from "@/components/cells/AppCellTime.vue";
 import AppLayout from "@/layouts/AppLayout.vue";
@@ -13,6 +14,7 @@ import SettingsLayout from "@/layouts/SettingsLayout.vue";
 import { passkeyOptionsSchema, passkeySummarySchema } from "@/lib/contracts/passkeys";
 import { type PasskeySummary, passkeysPageSchema } from "@/lib/contracts/passkeys";
 import { openModel, subjectModel, useConfirmation, useDialog } from "@/lib/dialog";
+import { attachLabels, normaliseErrors, withoutGeneralErrors } from "@/lib/form-errors";
 import { requestJson } from "@/lib/http";
 import { icons } from "@/lib/icons";
 import { useNotify } from "@/lib/notify";
@@ -33,6 +35,9 @@ const add = useDialog<null, { name: string }>({ label: "add passkey", initialVal
 const addDialogOpen = openModel(add);
 const name = computed({ get: () => add.values.name, set: (value: string) => add.set("name", value) });
 const nameError = computed(() => add.errors.value.name ?? "");
+const addErrors = computed(() =>
+  attachLabels(normaliseErrors(withoutGeneralErrors(add.errors.value)), { name: "Passkey name" }),
+);
 const saving = add.isSaving;
 
 const revocation = useConfirmation<PasskeySummary>({ label: "revoke passkey", idOf: (passkey) => passkey.id });
@@ -185,8 +190,9 @@ const emptyActions = computed(() =>
     :ui="{ content: 'sm:max-w-md' }">
     <template #body>
       <form id="add-passkey" class="space-y-4" @submit.prevent="confirmAddPasskey">
+        <AppFormErrorSummary :errors="addErrors" />
         <UFormField label="Passkey name" hint="Up to 80 characters" :error="nameError || undefined">
-          <UInput v-model="name" maxlength="80" placeholder="e.g. Work laptop" class="w-full" />
+          <UInput v-model="name" data-field="name" maxlength="80" placeholder="e.g. Work laptop" class="w-full" />
         </UFormField>
         <p class="text-muted text-xs">The passkey is created on this device only and never leaves it.</p>
       </form>

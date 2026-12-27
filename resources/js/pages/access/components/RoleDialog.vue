@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import { computed } from "vue";
+
+import AppFormErrorSummary from "@/components/AppFormErrorSummary.vue";
 import { fieldMessage } from "@/lib/errors";
+import { attachLabels, normaliseErrors, withoutGeneralErrors } from "@/lib/form-errors";
 
 import type { PermissionCategory, Role, RoleCreateForm, RoleEditForm } from "../types";
 
@@ -7,7 +11,7 @@ const createOpen = defineModel<boolean>("createOpen", { required: true });
 const editTarget = defineModel<Role | null>("editTarget", { required: true });
 const editingRole = defineModel<Role | null>("editingRole", { required: true });
 
-defineProps<{
+const props = defineProps<{
   createForm: RoleCreateForm;
   editForm: RoleEditForm;
   permissionsByCategory: PermissionCategory[];
@@ -18,23 +22,32 @@ defineProps<{
   togglePermission: (code: string, checked: boolean) => void;
   saveRolePermissions: () => void;
 }>();
+
+const roleLabels = { code: "Code", name: "Name", description: "Description", rank: "Priority" };
+const createErrors = computed(() =>
+  attachLabels(normaliseErrors(withoutGeneralErrors(props.createForm.errors)), roleLabels),
+);
+const editErrors = computed(() =>
+  attachLabels(normaliseErrors(withoutGeneralErrors(props.editForm.errors)), roleLabels),
+);
 </script>
 
 <template>
   <UModal v-model:open="createOpen" title="New role" description="A custom role with configurable permissions.">
     <template #body>
       <div class="space-y-4">
+        <AppFormErrorSummary :errors="createErrors" />
         <UFormField label="Code" :error="fieldMessage(createForm.errors.code)">
-          <UInput v-model="createForm.code" placeholder="e.g. supervisor" class="w-full" />
+          <UInput v-model="createForm.code" data-field="code" placeholder="e.g. supervisor" class="w-full" />
         </UFormField>
         <UFormField label="Name" :error="fieldMessage(createForm.errors.name)">
-          <UInput v-model="createForm.name" placeholder="e.g. Supervisor" class="w-full" />
+          <UInput v-model="createForm.name" data-field="name" placeholder="e.g. Supervisor" class="w-full" />
         </UFormField>
         <UFormField label="Description" :error="fieldMessage(createForm.errors.description)">
-          <UInput v-model="createForm.description" class="w-full" />
+          <UInput v-model="createForm.description" data-field="description" class="w-full" />
         </UFormField>
         <UFormField label="Priority" :error="fieldMessage(createForm.errors.rank)">
-          <UInput v-model.number="createForm.rank" type="number" min="0" max="1000" class="w-full" />
+          <UInput v-model.number="createForm.rank" data-field="rank" type="number" min="0" max="1000" class="w-full" />
         </UFormField>
       </div>
     </template>
@@ -53,17 +66,18 @@ defineProps<{
     @update:open="(value: boolean) => (!value ? (editTarget = null) : null)">
     <template #body>
       <div class="space-y-4">
+        <AppFormErrorSummary :errors="editErrors" />
         <UFormField label="Code (fixed)">
           <UInput :model-value="editTarget?.code ?? ''" disabled class="w-full" />
         </UFormField>
         <UFormField label="Name" :error="fieldMessage(editForm.errors.name)">
-          <UInput v-model="editForm.name" class="w-full" />
+          <UInput v-model="editForm.name" data-field="name" class="w-full" />
         </UFormField>
         <UFormField label="Description" :error="fieldMessage(editForm.errors.description)">
-          <UInput v-model="editForm.description" class="w-full" />
+          <UInput v-model="editForm.description" data-field="description" class="w-full" />
         </UFormField>
         <UFormField label="Priority" :error="fieldMessage(editForm.errors.rank)">
-          <UInput v-model.number="editForm.rank" type="number" min="0" max="1000" class="w-full" />
+          <UInput v-model.number="editForm.rank" data-field="rank" type="number" min="0" max="1000" class="w-full" />
         </UFormField>
       </div>
     </template>
