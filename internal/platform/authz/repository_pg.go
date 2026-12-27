@@ -10,8 +10,7 @@ import (
 	"kinstack/internal/pkg/assert"
 	"kinstack/internal/pkg/pagination"
 	authzsqlc "kinstack/internal/platform/authz/sqlc"
-
-	"github.com/lib/pq"
+	"kinstack/internal/platform/database"
 )
 
 type SQLRepository struct {
@@ -82,7 +81,7 @@ func (r *SQLRepository) CreateRole(ctx context.Context, input CreateRoleInput) (
 		Description: input.Description,
 		Rank:        int32(input.Rank),
 	})
-	if isUniqueViolation(err) {
+	if database.IsUniqueViolation(err) {
 		return Role{}, ErrRoleCodeTaken
 	}
 	if err != nil {
@@ -109,7 +108,7 @@ func (r *SQLRepository) UpdateRole(ctx context.Context, input UpdateRoleInput) (
 
 func (r *SQLRepository) DeleteRole(ctx context.Context, code string) error {
 	affected, err := r.queries.DeleteRole(ctx, code)
-	if isForeignKeyViolation(err) {
+	if database.IsForeignKeyViolation(err) {
 		return ErrRoleInUse
 	}
 	if err != nil {
@@ -218,7 +217,7 @@ func (r *SQLRepository) SetUserOverride(
 		Reason:         input.Reason,
 		ExpiresAt:      nullableTimeArg(input.ExpiresAt),
 	})
-	if errors.Is(err, sql.ErrNoRows) || isForeignKeyViolation(err) {
+	if errors.Is(err, sql.ErrNoRows) || database.IsForeignKeyViolation(err) {
 		return Override{}, ErrUserNotFound
 	}
 	if err != nil {
@@ -311,14 +310,4 @@ func nullableTimeArg(value *time.Time) sql.NullTime {
 		return sql.NullTime{}
 	}
 	return sql.NullTime{Time: *value, Valid: true}
-}
-
-func isUniqueViolation(err error) bool {
-	var pqErr *pq.Error
-	return errors.As(err, &pqErr) && pqErr.Code == "23505"
-}
-
-func isForeignKeyViolation(err error) bool {
-	var pqErr *pq.Error
-	return errors.As(err, &pqErr) && pqErr.Code == "23503"
 }
