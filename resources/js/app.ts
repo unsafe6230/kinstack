@@ -11,6 +11,8 @@ import "../css/global.css";
 import { i18n } from "./i18n";
 import { sharedPagePropsSchema } from "./lib/contracts/page-props";
 import { captureException, installGlitchTip } from "./lib/glitchtip";
+import { viewTransitionEnabled } from "./lib/motion";
+import { announce, focusMainContent, pageAnnouncement, shouldManageRouteFocus } from "./lib/navigation-focus";
 import { installUmami } from "./lib/umami";
 
 const pages = import.meta.glob<DefineComponent>("./pages/**/*.vue");
@@ -44,13 +46,21 @@ createInertiaApp({
     void installGlitchTip(app, pageProps.observability?.glitchtip).finally(() => app.mount(el));
   },
 
-  defaults: { visitOptions: () => ({ viewTransition: true }) },
+  defaults: {
+    visitOptions: () => ({ viewTransition: viewTransitionEnabled(typeof window === "undefined" ? null : window) }),
+  },
 });
 
 router.on("navigate", (event) => {
   const parsed = sharedPagePropsSchema.safeParse(event.detail.page.props);
   if (parsed.success && parsed.data.csrf_token) {
     csrfToken = parsed.data.csrf_token;
+  }
+  // A visit swaps the page in place, so the browser neither moves focus nor
+  // announces the new page on its own.
+  if (typeof document !== "undefined" && shouldManageRouteFocus(event.detail.type, document.activeElement)) {
+    focusMainContent(document);
+    announce(document, pageAnnouncement(document.title));
   }
 });
 
