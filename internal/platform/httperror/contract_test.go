@@ -1,8 +1,10 @@
 package httperror
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/gofiber/fiber/v3"
@@ -112,5 +114,32 @@ func TestNewUsesCanonicalStatusForEachKind(t *testing.T) {
 	}
 	if got := Describe(Dependency("", "", nil)); got.Status != http.StatusFailedDependency {
 		t.Fatalf("dependency status=%d", got.Status)
+	}
+}
+
+func TestResponseWritesCanonicalErrorEnvelope(t *testing.T) {
+	app := fiber.New()
+	app.Get("/", func(c fiber.Ctx) error {
+		return Response(c, http.StatusConflict, "DUPLICATE_REQUEST", "different payload")
+	})
+	response, err := app.Test(httptest.NewRequest(http.MethodGet, "/", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusConflict {
+		t.Fatalf("status=%d, want 409", response.StatusCode)
+	}
+	var payload struct {
+		Error Problem `json:"error"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&payload); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if payload.Error.Status != http.StatusConflict ||
+		payload.Error.Code != "DUPLICATE_REQUEST" ||
+		payload.Error.Kind != KindConflict ||
+		payload.Error.Message != "different payload" {
+		t.Fatalf("unexpected problem: %+v", payload.Error)
 	}
 }

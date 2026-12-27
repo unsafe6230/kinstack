@@ -120,6 +120,22 @@ func Unavailable(code, message string, cause error) error {
 	return New(KindUnavailable, code, message, cause)
 }
 
+// Response writes the stable error envelope for a JSON client. It is used at
+// decision points that return a contract error directly instead of propagating it.
+func Response(c fiber.Ctx, status int, code, message string) error {
+	kind := kindForStatus(status)
+	return c.Status(status).JSON(fiber.Map{
+		"error": Problem{
+			Status:  status,
+			Code:    code,
+			Kind:    kind,
+			Message: message,
+			Retryable: kind == KindDependency || kind == KindUnavailable ||
+				kind == KindRateLimit,
+		},
+	})
+}
+
 // Describe normalizes typed contract errors and legacy Fiber errors, so handlers can
 // adopt the contract incrementally.
 func Describe(err error) Problem {
