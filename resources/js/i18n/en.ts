@@ -6,6 +6,7 @@ export const messages = {
     help: "Help & support",
     groups: { main: "Main", administration: "Administration", system: "System" },
     nav: {
+      label: "Main navigation",
       dashboard: "Dashboard",
       users: "Users",
       access: "Access control",

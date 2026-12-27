@@ -165,7 +165,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 </script>
 
 <template>
-  <UDashboardGroup id="main-content" tabindex="-1" unit="rem" storage="local">
+  <UDashboardGroup unit="rem" storage="local">
     <UDashboardSidebar
       id="app"
       v-model:open="sidebarOpen"
@@ -183,9 +183,11 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
           :label="t('shell.searchMenu')"
           class="ring-default bg-transparent" />
 
-        <UNavigationMenu :collapsed="collapsed" :items="links[0]" orientation="vertical" tooltip popover />
+        <nav :aria-label="t('shell.nav.label')" class="flex flex-1 flex-col gap-4">
+          <UNavigationMenu :collapsed="collapsed" :items="links[0]" orientation="vertical" tooltip popover />
 
-        <UNavigationMenu :collapsed="collapsed" :items="links[1]" orientation="vertical" tooltip class="mt-auto" />
+          <UNavigationMenu :collapsed="collapsed" :items="links[1]" orientation="vertical" tooltip class="mt-auto" />
+        </nav>
       </template>
 
       <template #footer="{ collapsed }">
@@ -195,7 +197,14 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 
     <UDashboardSearch :groups="searchGroups" />
 
-    <slot />
+    <!-- The landmark is the page content, not the shell: the group is a flex row
+         whose remaining width and height already belong to the page, so this
+         element reproduces that row slot instead of adding a box the layout has
+         to learn about. A real box (rather than `contents`) is what lets the
+         skip link move focus here. -->
+    <main id="main-content" tabindex="-1" class="flex min-w-0 flex-1 outline-none">
+      <slot />
+    </main>
 
     <AppNotificationsSlideover />
   </UDashboardGroup>

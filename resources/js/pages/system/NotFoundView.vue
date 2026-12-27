@@ -11,7 +11,7 @@ defineOptions({ layout: [BaseLayout] });
 
 <template>
   <Head title="Not found" />
-  <div class="bg-elevated grid min-h-dvh place-items-center px-4">
+  <main id="main-content" tabindex="-1" class="bg-elevated grid min-h-dvh place-items-center px-4 outline-none">
     <div class="max-w-md text-center">
       <p class="text-primary text-5xl font-bold">{{ status ?? 404 }}</p>
       <h1 class="text-highlighted mt-4 text-xl font-semibold">Page not found</h1>
@@ -24,5 +24,5 @@ defineOptions({ layout: [BaseLayout] });
         Back to dashboard
       </a>
     </div>
-  </div>
+  </main>
 </template>

@@ -11,7 +11,7 @@ defineOptions({ layout: [BaseLayout] });
 
 <template>
   <Head :title="surface" />
-  <div class="mx-auto max-w-2xl px-4 py-16">
+  <main id="main-content" tabindex="-1" class="mx-auto max-w-2xl px-4 py-16 outline-none">
     <h1 class="text-highlighted text-2xl font-semibold capitalize">
       {{ surface.replace("system-", "").replace("-", " ") }}
     </h1>
@@ -30,5 +30,5 @@ defineOptions({ layout: [BaseLayout] });
       </div>
     </dl>
     <a href="/" class="text-primary mt-8 inline-block text-sm font-medium hover:underline"> Back to dashboard </a>
-  </div>
+  </main>
 </template>
