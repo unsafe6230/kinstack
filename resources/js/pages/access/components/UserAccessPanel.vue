@@ -5,6 +5,7 @@ import AppMobileList from "@/components/AppMobileList.vue";
 import AppTableCard from "@/components/AppTableCard.vue";
 import AppStatusBadgeCell from "@/components/cells/AppStatusBadgeCell.vue";
 import AppUserIdentityCell from "@/components/cells/AppUserIdentityCell.vue";
+import { usePageVisit } from "@/composables/usePageVisit";
 import { icons } from "@/lib/icons";
 import type { TableView } from "@/lib/table-view";
 
@@ -17,6 +18,8 @@ defineProps<{
   roleLabel: (role: string) => string;
   menuItems: (user: UserAccess) => DropdownMenuItem[];
 }>();
+
+const { pending } = usePageVisit();
 </script>
 
 <template>
@@ -27,7 +30,7 @@ defineProps<{
       :icon="icons.info"
       description="Custom permissions add (allow) or remove (deny) a single permission for a specific user. Deny always takes precedence over roles." />
     <AppTableCard :view="view" class="hidden md:block">
-      <UTable :data="users" :columns="view.columns" class="w-full">
+      <UTable :loading="pending" :data="users" :columns="view.columns" class="w-full">
         <template #empty>
           <UEmpty
             :icon="icons.users"

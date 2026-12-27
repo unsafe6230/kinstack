@@ -12,6 +12,7 @@ import AppTableCard from "@/components/AppTableCard.vue";
 import AppCellBadge from "@/components/cells/AppCellBadge.vue";
 import AppCellStack from "@/components/cells/AppCellStack.vue";
 import AppCellTime from "@/components/cells/AppCellTime.vue";
+import { usePageVisit } from "@/composables/usePageVisit";
 import AppLayout from "@/layouts/AppLayout.vue";
 import BaseLayout from "@/layouts/BaseLayout.vue";
 import { auditPageSchema } from "@/lib/contracts/audit";
@@ -182,6 +183,7 @@ function resetFilters() {
 }
 
 const view = useTableView("audit", createAuditColumns(), { paged: false });
+const { pending } = usePageVisit();
 </script>
 
 <template>
@@ -232,7 +234,7 @@ const view = useTableView("audit", createAuditColumns(), { paged: false });
         </div>
 
         <AppTableCard :view="view" class="hidden md:block">
-          <UTable :data="entries" :columns="view.columns" class="w-full">
+          <UTable :loading="pending" :data="entries" :columns="view.columns" class="w-full">
             <template #empty>
               <UEmpty
                 :icon="icons.audit"
