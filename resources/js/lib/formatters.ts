@@ -1,4 +1,10 @@
-export function formatDateTime(value: string | null | undefined): string {
+import { getFormatContext, resolveTimeZone } from "./format-context";
+
+function activeTimeZone(override?: string | null): string {
+  return resolveTimeZone(override ?? getFormatContext().timezone);
+}
+
+export function formatDateTime(value: string | null | undefined, timeZone?: string | null): string {
   if (!value) {
     return "-";
   }
@@ -6,11 +12,15 @@ export function formatDateTime(value: string | null | undefined): string {
   if (Number.isNaN(date.getTime())) {
     return "-";
   }
-  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  return new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: activeTimeZone(timeZone),
+  }).format(date);
 }
 
 /** Relative time used by the notification slide-over. */
-export function formatRelativeTime(value: string | null | undefined): string {
+export function formatRelativeTime(value: string | null | undefined, timeZone?: string | null): string {
   if (!value) {
     return "-";
   }
@@ -18,6 +28,9 @@ export function formatRelativeTime(value: string | null | undefined): string {
   if (Number.isNaN(date.getTime())) {
     return "-";
   }
+  // Relative durations are timezone-invariant; resolving the zone here keeps
+  // the configured context consistent and safely falls back to UTC.
+  activeTimeZone(timeZone);
 
   const formatter = new Intl.RelativeTimeFormat("en-US", { numeric: "auto" });
   const seconds = Math.round((date.getTime() - Date.now()) / 1000);

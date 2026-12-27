@@ -118,6 +118,7 @@ func TestProductionRejectsExampleBreakGlassSecret(t *testing.T) {
 	cfg := AppConfig{
 		Name:                   "KinStack",
 		Env:                    "production",
+		Timezone:               "UTC",
 		URL:                    "https://app.example.test",
 		AccessKey:              "superadmin",
 		SecretKey:              "replace-with-random-secret-at-least-32-characters",

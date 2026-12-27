@@ -39,6 +39,7 @@ func TestAppConfigRejectsInvalidAuthRateLimit(t *testing.T) {
 	cfg := AppConfig{
 		Name:                   "KinStack",
 		Env:                    "development",
+		Timezone:               "UTC",
 		URL:                    "http://localhost:3000",
 		Port:                   3000,
 		SessionIdleTimeout:     time.Hour,
@@ -62,6 +63,7 @@ func TestAppConfigProductionRequiresHTTPS(t *testing.T) {
 	cfg := AppConfig{
 		Name:                   "KinStack",
 		Env:                    "production",
+		Timezone:               "UTC",
 		URL:                    "http://app.example.test",
 		Port:                   3000,
 		SessionIdleTimeout:     time.Hour,
@@ -84,6 +86,7 @@ func TestAppConfigRequiresStrongBreakGlassSecret(t *testing.T) {
 	cfg := AppConfig{
 		Name:                   "KinStack",
 		Env:                    "development",
+		Timezone:               "UTC",
 		URL:                    "http://localhost:3000",
 		Port:                   3000,
 		SessionIdleTimeout:     time.Hour,
@@ -113,6 +116,7 @@ func TestTrustedProxiesAcceptsAddressesAndRejectsNames(t *testing.T) {
 	cfg := AppConfig{
 		Name:                   "KinStack",
 		Env:                    "production",
+		Timezone:               "UTC",
 		URL:                    "https://example.test",
 		Port:                   3000,
 		SessionIdleTimeout:     time.Hour,
@@ -185,5 +189,68 @@ func TestAppConfigSessionTimeoutOverrides(t *testing.T) {
 	}
 	if cfg.SessionAbsoluteTimeout != 36*time.Hour {
 		t.Fatalf("SESSION_ABSOLUTE_TIMEOUT = %s, want 36h", cfg.SessionAbsoluteTimeout)
+	}
+}
+
+func TestAppConfigTimezoneDefaultsToUTC(t *testing.T) {
+	t.Setenv("APP_TIMEZONE", "")
+
+	var cfg AppConfig
+	cfg.Load()
+
+	if cfg.Timezone != "UTC" {
+		t.Fatalf("APP_TIMEZONE default = %q, want UTC", cfg.Timezone)
+	}
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("default timezone rejected: %v", err)
+	}
+}
+
+func TestAppConfigAcceptsIANATimezone(t *testing.T) {
+	t.Setenv("APP_TIMEZONE", "Asia/Jakarta")
+
+	var cfg AppConfig
+	cfg.Load()
+
+	if cfg.Timezone != "Asia/Jakarta" {
+		t.Fatalf("APP_TIMEZONE = %q, want Asia/Jakarta", cfg.Timezone)
+	}
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("valid IANA timezone rejected: %v", err)
+	}
+}
+
+func TestAppConfigRejectsInvalidTimezone(t *testing.T) {
+	cases := []struct {
+		name     string
+		timezone string
+	}{
+		{name: "unknown zone", timezone: "Mars/Olympus_Mons"},
+		{name: "empty zone", timezone: ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := AppConfig{
+				Name:                   "KinStack",
+				Env:                    "development",
+				Timezone:               tc.timezone,
+				URL:                    "http://localhost:3000",
+				Port:                   3000,
+				SessionIdleTimeout:     time.Hour,
+				SessionAbsoluteTimeout: time.Hour,
+				AuthRateLimitMax:       10,
+				AuthRateLimitWindow:    time.Minute,
+				APIRateLimitMax:        10,
+				APIRateLimitWindow:     time.Minute,
+				HTTPBodyLimit:          12 << 20,
+				HTTPReadTimeout:        time.Second,
+				HTTPWriteTimeout:       time.Second,
+				HTTPIdleTimeout:        time.Second,
+			}
+			err := cfg.Validate()
+			if err == nil || !strings.Contains(err.Error(), "APP_TIMEZONE") {
+				t.Fatalf("expected APP_TIMEZONE validation error, got %v", err)
+			}
+		})
 	}
 }
