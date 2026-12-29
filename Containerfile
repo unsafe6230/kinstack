@@ -4,6 +4,7 @@ FROM oven/bun:1.5.0 AS frontend
 WORKDIR /src
 
 COPY package.json bun.lock ./
+COPY patches ./patches
 RUN bun install --frozen-lockfile
 
 COPY . .
