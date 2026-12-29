@@ -10,7 +10,7 @@ COPY . .
 RUN bun x vite build
 
 # Build the Go application and generate server-owned view code.
-FROM golang:1.27.4-bookworm AS builder
+FROM golang:1.27.5-bookworm AS builder
 
 WORKDIR /src
 
