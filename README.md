@@ -23,6 +23,11 @@ just dev
 Open <http://localhost:3000>. Development email is captured at
 <http://localhost:8025>.
 
+> After a PostgreSQL major upgrade, existing local database volumes may not
+> start cleanly. Back up and dump/restore, or reset local data with
+> `docker compose -p kinstack --env-file .env -f deploy/compose.yml down -v`
+> (this deletes local data).
+
 Go builds embed `assets/emails/dist`; `just` targets build it on demand.
 
 ## Commands
