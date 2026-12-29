@@ -1,5 +1,5 @@
 # Build the frontend assets in a Bun environment.
-FROM oven/bun:1.4.4 AS frontend
+FROM oven/bun:1.5.0 AS frontend
 
 WORKDIR /src
 
