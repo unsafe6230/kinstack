@@ -4,7 +4,7 @@
     {
       "label": "KinStack: start infrastructure",
       "type": "shell",
-      "command": "just dev-infra-up",
+      "command": "just infra-up-core",
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": []
     },

@@ -9,7 +9,6 @@
       "program": "${workspaceFolder}/cmd/kinstack",
       "envFile": "${workspaceFolder}/.env",
       "cwd": "${workspaceFolder}",
-      "buildFlags": "-tags=dev",
       "showLog": true,
       "preLaunchTask": "KinStack: start infrastructure"
     },
