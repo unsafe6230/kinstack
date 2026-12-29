@@ -25,17 +25,16 @@
     "@inertiajs/vite": "^3.12.0",
     "@maizzle/framework": "^6.4.6",
     "@tailwindcss/vite": "^4.3.5",
-    "@tsconfig/node24": "^24.0.6",
+    "@tsconfig/node26": "^26.0.2",
     "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
-    "@typescript/typescript6": "^6.0.2",
     "@vitejs/plugin-vue": "^6.1.2",
     "@vue/tsconfig": "^0.9.1",
     "laravel-vite-plugin": "^3.2.2",
     "oxfmt": "^0.85.0",
     "oxlint": "~1.100.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "~7.1.2",
+    "typescript": "npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.3",
     "vite": "^8.4.6",
     "vite-plugin-pwa": "^2.0.0",
     "vite-plugin-vue-devtools": "^8.2.1",
@@ -45,15 +44,13 @@
     "decode-uri-component": "^0.5.1",
     "deepmerge": "4.1.2",
     "esbuild": "^0.28.2",
-    "glob": "^14.0.6",
-    "minimatch": "^11.0.10",
-    "cross-spawn": "^7.1.1",
-    "terser": "^5.51.3",
-    "domutils": "^4.1.1",
+    "glob": "^15.0.19",
+    "minimatch": "^11.0.30",
+    "cross-spawn": "^8.0.0",
+    "terser": "^5.51.4",
+    "domutils": "^4.1.2",
     "css-what": "^8.1.0",
-    "parse5": "^8.1.1"
-  },
-  "patchedDependencies": {
-    "vue-tsc@3.4.5": "patches/vue-tsc@3.4.5.patch"
+    "parse5": "^8.1.1",
+    "typescript": "$typescript"
   }
 }
